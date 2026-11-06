@@ -5,14 +5,12 @@ import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { financeEntries } from "@/lib/db/schema";
-import { getSession } from "@/lib/auth";
+import { requireAdmin } from "@/lib/auth";
 import { addMonths, FINANCE_KINDS, NF_STATUS, OUT_KINDS, parseMoney } from "@/lib/finance";
 import { monthLabel, todayISO } from "@/lib/format";
 
-async function requireAuth() {
-  const session = await getSession();
-  if (!session) throw new Error("Não autenticado");
-}
+// ERP é só do admin
+const requireAuth = requireAdmin;
 
 function revalidateAll() {
   revalidatePath("/erp");

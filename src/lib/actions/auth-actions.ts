@@ -10,10 +10,11 @@ export async function loginAction(
   const email = String(formData.get("email") ?? "");
   const password = String(formData.get("password") ?? "");
 
-  if (!(await verifyCredentials(email, password))) {
+  const session = await verifyCredentials(email, password);
+  if (!session) {
     return { error: "E-mail ou senha incorretos." };
   }
-  await createSession(email);
+  await createSession(session);
   redirect("/");
 }
 

@@ -3,21 +3,39 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CategoryManager } from "@/components/category-manager";
 import { CompanyFormDialog } from "@/components/company-form";
 import { getAllCompanies, getCategories } from "@/lib/queries";
+import { TeamManager } from "@/components/team-manager";
+import { isAdmin } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { users } from "@/lib/db/schema";
+import { asc, eq } from "drizzle-orm";
 
 export const dynamic = "force-dynamic";
 
 export default async function CadastrosPage() {
-  const [companies, categories] = await Promise.all([
+  const admin = await isAdmin();
+  const [companies, categories, team] = await Promise.all([
     getAllCompanies(),
     getCategories(),
+    admin
+      ? db.select().from(users).where(eq(users.role, "colaborador")).orderBy(asc(users.name)) : Promise.resolve([]),
   ]);
+  const now = new Date();
+  const members = team.map((u) => ({
+    id: u.id,
+    name: u.name,
+    email: u.email,
+    jobTitle: u.jobTitle,
+    isActive: u.isActive,
+    hasPassword: !!u.passwordHash,
+    invitePending: !!u.inviteExpiresAt && u.inviteExpiresAt > now,
+  }));
 
   return (
     <div className="flex flex-col gap-6">
       <header>
         <h1 className="font-display text-[24px] font-extrabold tracking-[-0.025em]">Cadastros</h1>
         <p className="mt-1 text-sm text-ink-muted">
-          Empresas e categorias de entrega
+          Empresas, categorias de entrega{admin ? " e equipe" : ""}
         </p>
       </header>
 
@@ -55,6 +73,17 @@ export default async function CadastrosPage() {
           ))}
         </CardContent>
       </Card>
+
+      {admin && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Equipe</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <TeamManager members={members} />
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>

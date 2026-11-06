@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { isAdmin } from "@/lib/auth";
 import { CheckCircle2, XCircle } from "lucide-react";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
@@ -10,6 +12,7 @@ import { isPipedriveConfigured } from "@/lib/pipedrive/client";
 export const dynamic = "force-dynamic";
 
 export default async function IntegracoesPage() {
+  if (!(await isAdmin())) redirect("/");
   const [[pipedrive], dealRows, actRows] = await Promise.all([
     db.select().from(integrations).where(eq(integrations.provider, "pipedrive")),
     db.select({ id: pipelineDeals.id }).from(pipelineDeals),

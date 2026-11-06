@@ -10,6 +10,7 @@ import { SyncButton } from "@/components/sync-button";
 import { TaskItem } from "@/components/task-item";
 import { WonDeals } from "@/components/won-deals";
 import { buildAlerts } from "@/lib/alerts";
+import { isAdmin } from "@/lib/auth";
 import { isPipedriveConfigured } from "@/lib/pipedrive/client";
 import {
   getActiveCompanies,
@@ -58,6 +59,7 @@ function diaPorExtenso(iso: string) {
 export default async function DashboardPage() {
   const monthRef = currentMonthRef();
   const today = todayISO();
+  const admin = await isAdmin();
 
   const [
     summaries,
@@ -89,15 +91,18 @@ export default async function DashboardPage() {
       .where(eq(leads.seen, false))
       .orderBy(desc(leads.createdAt))
       .limit(8),
-    db
-      .select({ payer: financeEntries.payer, monthRef: financeEntries.monthRef })
-      .from(financeEntries)
-      .where(
-        and(
-          eq(financeEntries.nfStatus, "pendente"),
-          lte(financeEntries.monthRef, monthRef)
-        )
-      ),
+    // notas a emitir vêm do ERP: só o admin vê
+    admin
+      ? db
+          .select({ payer: financeEntries.payer, monthRef: financeEntries.monthRef })
+          .from(financeEntries)
+          .where(
+            and(
+              eq(financeEntries.nfStatus, "pendente"),
+              lte(financeEntries.monthRef, monthRef)
+            )
+          )
+      : Promise.resolve([] as { payer: string; monthRef: string }[]),
   ]);
 
   const overdueActivities = openDeals.filter(

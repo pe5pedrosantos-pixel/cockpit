@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { isAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { asc, eq } from "drizzle-orm";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -23,6 +25,7 @@ export default async function ErpPage({
 }: {
   searchParams: Promise<{ mes?: string }>;
 }) {
+  if (!(await isAdmin())) redirect("/");
   const { mes } = await searchParams;
   const current = currentMonthRef();
   const month = mes && /^\d{4}-\d{2}$/.test(mes) ? mes : current;

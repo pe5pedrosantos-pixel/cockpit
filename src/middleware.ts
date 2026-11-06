@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { jwtVerify } from "jose";
 
 const SESSION_COOKIE = "cockpit_session";
-const PUBLIC_PATHS = ["/login"];
+const PUBLIC_PATHS = ["/login", "/convite"];
+// manter igual a ADMIN_ONLY_PATHS em src/lib/auth.ts
+const ADMIN_ONLY_PATHS = ["/erp", "/integracoes"];
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -27,10 +29,16 @@ export async function middleware(req: NextRequest) {
   const token = req.cookies.get(SESSION_COOKIE)?.value;
   if (token && process.env.AUTH_SECRET) {
     try {
-      await jwtVerify(
+      const { payload } = await jwtVerify(
         token,
         new TextEncoder().encode(process.env.AUTH_SECRET)
       );
+      if (
+        payload.role === "colaborador" &&
+        ADMIN_ONLY_PATHS.some((p) => pathname.startsWith(p))
+      ) {
+        return NextResponse.redirect(new URL("/", req.url));
+      }
       return NextResponse.next();
     } catch {
       // token inválido → login

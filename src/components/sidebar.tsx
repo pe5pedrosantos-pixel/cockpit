@@ -29,7 +29,15 @@ interface CompanyNav {
   color: string;
 }
 
-export function Sidebar({ companies }: { companies: CompanyNav[] }) {
+export function Sidebar({
+  companies,
+  isAdmin = true,
+  userName,
+}: {
+  companies: CompanyNav[];
+  isAdmin?: boolean;
+  userName?: string;
+}) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -120,8 +128,8 @@ export function Sidebar({ companies }: { companies: CompanyNav[] }) {
       })}
       {item("/entregas", "Todas as entregas", <Package className="h-4 w-4" />)}
 
-      {section("Financeiro")}
-      {item("/erp", "ERP", <Wallet className="h-4 w-4" />)}
+      {isAdmin && section("Financeiro")}
+      {isAdmin && item("/erp", "ERP", <Wallet className="h-4 w-4" />)}
 
       {section("Organização")}
       {item("/tarefas", "Tarefas", <CheckSquare className="h-4 w-4" />)}
@@ -129,7 +137,10 @@ export function Sidebar({ companies }: { companies: CompanyNav[] }) {
 
       <div className="mt-auto flex flex-col gap-0.5 border-t border-white/10 pt-4">
         {item("/cadastros", "Cadastros", <Building2 className="h-4 w-4" />)}
-        {item("/integracoes", "Integrações", <Plug className="h-4 w-4" />)}
+        {isAdmin && item("/integracoes", "Integrações", <Plug className="h-4 w-4" />)}
+        {userName && (
+          <p className="truncate py-1 pl-4 pr-3 text-[12px] text-on-navy-muted/70">{userName}</p>
+        )}
         <form action={logoutAction}>
           <button
             type="submit"
