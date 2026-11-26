@@ -7,6 +7,7 @@ import { isAdmin } from "@/lib/auth";
 import { Stat } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
+import { BarList, BreakevenChart, DailyBars, SERIES, SplitBar } from "@/components/book-charts";
 import { Input, Label, Select } from "@/components/ui/input";
 import {
   addCost, addGiveaway, addSale, deleteCost, deleteGiveaway, deleteSale, saveSettings, toggleDelivered,
@@ -22,6 +23,11 @@ export const dynamic = "force-dynamic";
 
 const n = (v: string | null) => (v === null ? null : Number(v));
 const dmy = (iso: string) => iso.split("-").reverse().join("/");
+const nextDay = (iso: string) => {
+  const d = new Date(iso + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+};
 const box = "rounded-lg border border-border bg-paper";
 const th = "px-3 py-2 text-left font-medium";
 const td = "px-3 py-2 align-top";
@@ -37,8 +43,8 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 function AddForm({ title, action, children }: { title: string; action: (f: FormData) => Promise<void>; children: React.ReactNode }) {
   return (
-    <details className={cn(box, "px-4 py-3")}>
-      <summary className="cursor-pointer text-[13px] font-medium text-ink">{title}</summary>
+    <details className={cn(box, "px-4 py-3 [&:not([open])]:border-transparent [&:not([open])]:bg-transparent [&:not([open])]:p-0")}>
+      <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-md bg-navy px-3 py-1.5 text-[13px] font-medium text-on-navy hover:opacity-90 [&::-webkit-details-marker]:hidden">{title}</summary>
       <form action={action} className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
         {children}
         <div className="col-span-2 flex items-end md:col-span-4">
@@ -83,6 +89,37 @@ export default async function LivroPage() {
   const r = summarize(sales, gifts, costs, cfg, today);
   const totalOut = r.investment + r.giftShipping;
 
+  // curva do caixa recuperado e vendas por dia, da 1ª venda até hoje
+  const curve: { date: string; value: number }[] = [];
+  const daily: { date: string; units: number }[] = [];
+  if (sales.length > 0) {
+    const firstDay = sales.reduce((m, s) => (s.soldAt < m ? s.soldAt : m), sales[0].soldAt);
+    let acc = 0;
+    for (let d = firstDay; d <= today; d = nextDay(d)) {
+      const ofDay = sales.filter((s) => s.soldAt === d);
+      acc += ofDay.reduce((a, s) => a + s.qty * s.unitPrice * (1 - cfg.taxPct / 100) - saleFee(s, cfg) - saleShipping(s, cfg), 0);
+      curve.push({ date: d, value: acc });
+      daily.push({ date: d, units: ofDay.reduce((a, s) => a + s.qty, 0) });
+    }
+  }
+  const tally = (key: (s: (typeof sales)[number]) => string) =>
+    Object.entries(sales.reduce<Record<string, number>>((m, s) => ({ ...m, [key(s)]: (m[key(s)] ?? 0) + s.qty }), {}))
+      .map(([label, value]) => ({ label, value }))
+      .sort((a, b) => b.value - a.value);
+  const payRows = tally((s) => (s.channel !== "site" ? "Pix direto" : s.paymentMethod === "pix" ? "Pix no site" : "Cartão no site"));
+  const ufRows = tally((s) => (s.cityUf?.includes("/") ? s.cityUf.split("/").pop()!.trim() : s.cityUf || "Sem cidade")).slice(0, 6);
+  const dre = [
+    { label: "Receita bruta", value: r.revenue, total: true },
+    { label: "Custo dos livros vendidos", value: r.cogs },
+    { label: "Lucro bruto", value: r.grossProfit, total: true },
+    { label: "Taxas de pagamento", value: r.fees },
+    { label: `Imposto (${cfg.taxPct}%)`, value: r.taxes },
+    { label: "Frete das vendas", value: r.shipping },
+    { label: "Livros dados (livro + frete)", value: r.giftBooksCost + r.giftShipping },
+    { label: "Outros custos (revisão, fretes avulsos...)", value: r.otherCosts },
+    { label: "Lucro líquido", value: r.netProfit, total: true },
+  ];
+
   return (
     <div className="flex flex-col gap-6">
       <header>
@@ -94,19 +131,27 @@ export default async function LivroPage() {
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Livros vendidos" value={String(r.unitsSold)} note={`${r.unitsPre} na pré-venda · ${r.unitsRegular} depois`} />
-        <Stat label="Livros dados" value={String(r.unitsGiven)} note={r.unitCost > 0 ? `${money(r.giftBooksCost + r.giftShipping)} de custo` : "Lance a gráfica para ver o custo"} />
         <Stat label="Receita" value={money(r.revenue)} note={`${money(r.netIn)} líquido de taxa, imposto e frete`} tone="money" />
-        <Stat label="A entregar" value={String(r.toDeliver)} tone={r.toDeliver > 0 ? "attention" : "default"} note={r.stock !== null ? `${r.stock} em estoque` : undefined} />
+        <Stat label="Lucro bruto" value={money(r.grossProfit)} note={`Margem bruta ${pct(r.grossMargin)}`} />
+        <Stat label="Lucro líquido" value={money(r.netProfit)} tone={r.netProfit < 0 ? "attention" : "money"} note={`Margem líquida ${pct(r.netMargin)}`} />
       </div>
 
-      <section className={cn(box, "flex flex-col gap-3 px-4 py-4")}>
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="font-display text-[15px] font-semibold text-ink">Ponto de equilíbrio</h3>
-          <p className="text-[12.5px] text-ink-muted">
-            {money(r.netIn)} recuperados de {money(totalOut)} investidos
-          </p>
+      <section className={cn(box, "flex flex-col gap-4 px-5 py-5")}>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-[12.5px] font-medium uppercase tracking-[0.08em] text-ink-faint">Ponto de equilíbrio</p>
+            <p className="mt-1 font-display text-[34px] font-extrabold leading-none tracking-[-0.03em] text-ink tabular-nums">
+              {totalOut > 0 ? pct(Math.min(r.recovered, 1)) : "—"}
+              <span className="ml-2 text-[14px] font-semibold tracking-normal text-ink-muted">do investimento recuperado</span>
+            </p>
+          </div>
+          <div className="flex gap-6 text-right">
+            <div><p className="font-display text-[18px] font-bold tabular-nums text-ink">{r.cash >= 0 ? "0" : r.unitsToBreakeven ?? "—"}</p><p className="text-[11.5px] text-ink-muted">livros para se pagar</p></div>
+            <div><p className="font-display text-[18px] font-bold tabular-nums text-ink">{r.cash >= 0 ? "Já se pagou" : r.breakevenDate ? dmy(r.breakevenDate) : "—"}</p><p className="text-[11.5px] text-ink-muted">data prevista</p></div>
+          </div>
         </div>
-        <Progress value={totalOut > 0 ? r.recovered * 100 : 0} label="Investimento recuperado" />
+        <Progress value={totalOut > 0 ? r.recovered * 100 : 0} label="Investimento recuperado" className="h-2" color="#257de0" />
+        {costs.length > 0 && <BreakevenChart series={curve} target={totalOut} endDate={r.cash < 0 ? r.breakevenDate : null} />}
         <p className="text-[13.5px] text-ink">
           {costs.length === 0
             ? "Lance os custos do livro (gráfica, revisão, capa...) para calcular quando o investimento se paga."
@@ -116,21 +161,67 @@ export default async function LivroPage() {
                 ? "No preço atual, cada livro não cobre taxa, imposto e frete. Revise as premissas."
                 : `Faltam ${money(-r.cash)}: cerca de ${r.unitsToBreakeven} livros a ${money(r.price)}` +
                   (r.breakevenDate
-                    ? `. No ritmo das últimas 2 semanas (${r.pace.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} por dia), o investimento se paga por volta de ${dmy(r.breakevenDate)}.`
+                    ? `. No ritmo das últimas 2 semanas (${r.pace.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} por dia), se paga por volta de ${dmy(r.breakevenDate)}.`
                     : ". Ainda sem vendas recentes para projetar a data.")}
-        </p>
-        <p className="text-[12px] text-ink-faint">
-          Cada próximo livro deixa {money(r.perUnit)} no caixa ({money(r.price)} menos taxa, {cfg.taxPct}% de imposto
-          {cfg.shippingAvg > 0 ? ` e ${money(cfg.shippingAvg)} de frete` : ""}).
         </p>
       </section>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="Lucro bruto" value={money(r.grossProfit)} note={`Margem bruta ${pct(r.grossMargin)} · receita − custo dos livros vendidos`} />
-        <Stat label="Lucro líquido" value={money(r.netProfit)} tone={r.netProfit < 0 ? "attention" : "money"} note={`Margem líquida ${pct(r.netMargin)}`} />
-        <Stat label="Custo por livro" value={r.unitCost > 0 ? money(r.unitCost) : "Sem gráfica"} note={r.unitsPrinted > 0 ? `${r.unitsPrinted} impressos` : undefined} />
-        <Stat label="Taxas + impostos + frete" value={money(r.fees + r.taxes + r.shipping)} note={`${money(r.fees)} taxa · ${money(r.taxes)} imposto · ${money(r.shipping)} frete`} />
+      <div className="grid gap-3 md:grid-cols-2">
+        <section className={cn(box, "flex flex-col gap-3 px-5 py-4")}>
+          <div>
+            <h3 className="font-display text-[15px] font-semibold text-ink">Para onde vai cada livro de {money(r.price)}</h3>
+            <p className="text-[12px] text-ink-muted">Preço {cfg.regularPrice ? "depois da pré-venda" : "atual"}, com as premissas de taxa e imposto.</p>
+          </div>
+          <SplitBar parts={[
+            { label: "Seu lucro", value: Math.max(r.perUnit - r.unitCost, 0), color: SERIES[0] },
+            { label: "Custo do livro", value: r.unitCost, color: SERIES[1] },
+            { label: "Imposto", value: (r.price * cfg.taxPct) / 100, color: SERIES[2] },
+            { label: "Taxa", value: Math.max(r.price - r.perUnit - (r.price * cfg.taxPct) / 100 - cfg.shippingAvg, 0), color: SERIES[3] },
+            { label: "Frete", value: cfg.shippingAvg, color: SERIES[4] },
+          ]} />
+        </section>
+        <section className={cn(box, "flex flex-col gap-3 px-5 py-4")}>
+          <div>
+            <h3 className="font-display text-[15px] font-semibold text-ink">Tiragem {r.unitsPrinted > 0 ? `de ${r.unitsPrinted} exemplares` : ""}</h3>
+            <p className="text-[12px] text-ink-muted">{r.toDeliver > 0 ? `${r.toDeliver} vendidos ainda a entregar.` : "Tudo entregue."}</p>
+          </div>
+          {r.unitsPrinted > 0 ? (
+            <SplitBar format={(v) => `${v}`} total={r.unitsPrinted} restLabel="Em estoque" parts={[
+              { label: "Vendidos", value: r.unitsSold, color: SERIES[0] },
+              { label: "Dados de presente", value: r.unitsGiven, color: SERIES[1] },
+            ]} />
+          ) : <p className="text-[13px] text-ink-muted">Lance a gráfica com o número de exemplares.</p>}
+        </section>
       </div>
+
+      <div className="grid gap-3 md:grid-cols-[1.4fr_1fr_1fr]">
+        <section className={cn(box, "flex flex-col gap-3 px-5 py-4")}>
+          <h3 className="font-display text-[15px] font-semibold text-ink">Vendas por dia</h3>
+          <DailyBars data={daily} />
+        </section>
+        <section className={cn(box, "flex flex-col gap-3 px-5 py-4")}>
+          <h3 className="font-display text-[15px] font-semibold text-ink">Como pagaram</h3>
+          <BarList rows={payRows} />
+        </section>
+        <section className={cn(box, "flex flex-col gap-3 px-5 py-4")}>
+          <h3 className="font-display text-[15px] font-semibold text-ink">Onde estão os leitores</h3>
+          <BarList rows={ufRows} />
+        </section>
+      </div>
+
+      <section className={cn(box, "px-5 py-4")}>
+        <h3 className="font-display text-[15px] font-semibold text-ink">Resultado até agora</h3>
+        <dl className="mt-3 flex flex-col text-[13.5px]">
+          {dre.map((d) => (
+            <div key={d.label} className={cn("flex items-baseline justify-between py-1.5", d.total ? "border-t border-border font-semibold text-ink" : "text-ink-muted")}>
+              <dt>{d.label}</dt>
+              <dd className={cn("tabular-nums", d.total && d.value < 0 && "text-coral", d.total && d.value >= 0 && "text-money")}>
+                {d.total ? money(d.value) : `− ${money(d.value)}`}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
 
       <section className="flex flex-col gap-2.5">
         <h3 className="font-display text-[15px] font-semibold text-ink">Vendas ({r.unitsSold})</h3>
