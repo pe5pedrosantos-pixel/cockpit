@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
+  BookOpen,
   Building2,
   Calendar,
   CheckSquare,
@@ -130,6 +131,7 @@ export function Sidebar({
 
       {isAdmin && section("Financeiro")}
       {isAdmin && item("/erp", "ERP", <Wallet className="h-4 w-4" />)}
+      {isAdmin && item("/livro", "Livro", <BookOpen className="h-4 w-4" />)}
 
       {section("Organização")}
       {item("/tarefas", "Tarefas", <CheckSquare className="h-4 w-4" />)}

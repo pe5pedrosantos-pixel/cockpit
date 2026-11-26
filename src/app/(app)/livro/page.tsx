@@ -1,0 +1,261 @@
+import { redirect } from "next/navigation";
+import { asc, desc } from "drizzle-orm";
+import { Check, Trash2 } from "lucide-react";
+import { db } from "@/lib/db";
+import { bookCosts, bookGiveaways, bookSales, bookSettings } from "@/lib/db/schema";
+import { isAdmin } from "@/lib/auth";
+import { Stat } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { Button } from "@/components/ui/button";
+import { Input, Label, Select } from "@/components/ui/input";
+import {
+  addCost, addGiveaway, addSale, deleteCost, deleteGiveaway, deleteSale, saveSettings, toggleDelivered,
+} from "@/lib/actions/book";
+import {
+  type BookSettings, categoryLabel, channelLabel, CHANNELS, COST_CATEGORIES, pct, saleFee, saleShipping, summarize,
+} from "@/lib/book";
+import { money } from "@/lib/finance";
+import { todayISO } from "@/lib/format";
+import { cn } from "@/lib/utils";
+
+export const dynamic = "force-dynamic";
+
+const n = (v: string | null) => (v === null ? null : Number(v));
+const dmy = (iso: string) => iso.split("-").reverse().join("/");
+const box = "rounded-lg border border-border bg-paper";
+const th = "px-3 py-2 text-left font-medium";
+const td = "px-3 py-2 align-top";
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <Label>{label}</Label>
+      {children}
+    </div>
+  );
+}
+
+function AddForm({ title, action, children }: { title: string; action: (f: FormData) => Promise<void>; children: React.ReactNode }) {
+  return (
+    <details className={cn(box, "px-4 py-3")}>
+      <summary className="cursor-pointer text-[13px] font-medium text-ink">{title}</summary>
+      <form action={action} className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
+        {children}
+        <div className="col-span-2 flex items-end md:col-span-4">
+          <Button type="submit" size="sm">Salvar</Button>
+        </div>
+      </form>
+    </details>
+  );
+}
+
+function IconAction({ action, label, children }: { action: () => Promise<void>; label: string; children: React.ReactNode }) {
+  return (
+    <form action={action}>
+      <button type="submit" aria-label={label} title={label} className="rounded p-1 text-ink-muted hover:bg-black/[0.05] hover:text-ink">
+        {children}
+      </button>
+    </form>
+  );
+}
+
+export default async function LivroPage() {
+  if (!(await isAdmin())) redirect("/");
+  const [saleRows, giftRows, costRows, [cfgRow]] = await Promise.all([
+    db.select().from(bookSales).orderBy(desc(bookSales.soldAt), desc(bookSales.id)),
+    db.select().from(bookGiveaways).orderBy(desc(bookGiveaways.givenAt)),
+    db.select().from(bookCosts).orderBy(asc(bookCosts.paidAt)),
+    db.select().from(bookSettings).limit(1),
+  ]);
+
+  const cfg: BookSettings = {
+    presalePrice: Number(cfgRow?.presalePrice ?? 44.9),
+    regularPrice: n(cfgRow?.regularPrice ?? null),
+    pixFeePct: Number(cfgRow?.pixFeePct ?? 0.99),
+    cardFeePct: Number(cfgRow?.cardFeePct ?? 4.98),
+    taxPct: Number(cfgRow?.taxPct ?? 4),
+    shippingAvg: Number(cfgRow?.shippingAvg ?? 0),
+  };
+  const sales = saleRows.map((s) => ({ ...s, unitPrice: Number(s.unitPrice), fee: n(s.fee), shippingCost: n(s.shippingCost) }));
+  const gifts = giftRows.map((g) => ({ ...g, shippingCost: n(g.shippingCost) }));
+  const costs = costRows.map((c) => ({ ...c, amount: Number(c.amount) }));
+  const today = todayISO();
+  const r = summarize(sales, gifts, costs, cfg, today);
+  const totalOut = r.investment + r.giftShipping;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <header>
+        <h1 className="font-display text-[24px] font-extrabold tracking-[-0.025em]">Livro · O Poder das Conexões</h1>
+        <p className="mt-1 text-sm text-ink-muted">
+          Vendas, livros dados, custos e quando o investimento se paga.
+        </p>
+      </header>
+
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Stat label="Livros vendidos" value={String(r.unitsSold)} note={`${r.unitsPre} na pré-venda · ${r.unitsRegular} depois`} />
+        <Stat label="Livros dados" value={String(r.unitsGiven)} note={r.unitCost > 0 ? `${money(r.giftBooksCost + r.giftShipping)} de custo` : "Lance a gráfica para ver o custo"} />
+        <Stat label="Receita" value={money(r.revenue)} note={`${money(r.netIn)} líquido de taxa, imposto e frete`} tone="money" />
+        <Stat label="A entregar" value={String(r.toDeliver)} tone={r.toDeliver > 0 ? "attention" : "default"} note={r.stock !== null ? `${r.stock} em estoque` : undefined} />
+      </div>
+
+      <section className={cn(box, "flex flex-col gap-3 px-4 py-4")}>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className="font-display text-[15px] font-semibold text-ink">Ponto de equilíbrio</h3>
+          <p className="text-[12.5px] text-ink-muted">
+            {money(r.netIn)} recuperados de {money(totalOut)} investidos
+          </p>
+        </div>
+        <Progress value={totalOut > 0 ? r.recovered * 100 : 0} label="Investimento recuperado" />
+        <p className="text-[13.5px] text-ink">
+          {costs.length === 0
+            ? "Lance os custos do livro (gráfica, revisão, capa...) para calcular quando o investimento se paga."
+            : r.cash >= 0
+              ? `O livro já se pagou: sobram ${money(r.cash)} no caixa.`
+              : r.unitsToBreakeven === null
+                ? "No preço atual, cada livro não cobre taxa, imposto e frete. Revise as premissas."
+                : `Faltam ${money(-r.cash)}: cerca de ${r.unitsToBreakeven} livros a ${money(r.price)}` +
+                  (r.breakevenDate
+                    ? `. No ritmo das últimas 2 semanas (${r.pace.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} por dia), o investimento se paga por volta de ${dmy(r.breakevenDate)}.`
+                    : ". Ainda sem vendas recentes para projetar a data.")}
+        </p>
+        <p className="text-[12px] text-ink-faint">
+          Cada próximo livro deixa {money(r.perUnit)} no caixa ({money(r.price)} menos taxa, {cfg.taxPct}% de imposto
+          {cfg.shippingAvg > 0 ? ` e ${money(cfg.shippingAvg)} de frete` : ""}).
+        </p>
+      </section>
+
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Stat label="Lucro bruto" value={money(r.grossProfit)} note={`Margem bruta ${pct(r.grossMargin)} · receita − custo dos livros vendidos`} />
+        <Stat label="Lucro líquido" value={money(r.netProfit)} tone={r.netProfit < 0 ? "attention" : "money"} note={`Margem líquida ${pct(r.netMargin)}`} />
+        <Stat label="Custo por livro" value={r.unitCost > 0 ? money(r.unitCost) : "Sem gráfica"} note={r.unitsPrinted > 0 ? `${r.unitsPrinted} impressos` : undefined} />
+        <Stat label="Taxas + impostos + frete" value={money(r.fees + r.taxes + r.shipping)} note={`${money(r.fees)} taxa · ${money(r.taxes)} imposto · ${money(r.shipping)} frete`} />
+      </div>
+
+      <section className="flex flex-col gap-2.5">
+        <h3 className="font-display text-[15px] font-semibold text-ink">Vendas ({r.unitsSold})</h3>
+        <AddForm title="+ Nova venda (site, Pix direto, evento)" action={addSale}>
+          <Field label="Data"><Input type="date" name="soldAt" defaultValue={today} /></Field>
+          <Field label="Comprador"><Input name="buyerName" required /></Field>
+          <Field label="Canal"><Select name="channel" defaultValue="pix">{CHANNELS.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}</Select></Field>
+          <Field label="Fase"><Select name="phase" defaultValue={cfg.regularPrice ? "venda" : "pre_venda"}><option value="pre_venda">Pré-venda</option><option value="venda">Venda normal</option></Select></Field>
+          <Field label="Quantidade"><Input name="qty" type="number" min={1} defaultValue={1} /></Field>
+          <Field label="Preço por livro"><Input name="unitPrice" inputMode="decimal" defaultValue={String(cfg.regularPrice ?? cfg.presalePrice).replace(".", ",")} /></Field>
+          <Field label="Pagamento"><Select name="paymentMethod" defaultValue="pix"><option value="pix">Pix</option><option value="cartao">Cartão</option><option value="dinheiro">Dinheiro</option></Select></Field>
+          <Field label="Frete pago (vazio = médio)"><Input name="shippingCost" inputMode="decimal" /></Field>
+          <Field label="E-mail"><Input name="email" type="email" /></Field>
+          <Field label="WhatsApp"><Input name="phone" /></Field>
+          <Field label="Cidade/UF"><Input name="cityUf" /></Field>
+          <Field label="Observação"><Input name="notes" /></Field>
+        </AddForm>
+        <div className={cn(box, "overflow-x-auto")}>
+          <table className="w-full min-w-[860px] text-[13px]">
+            <thead><tr className="border-b border-border text-ink-muted">
+              <th className={th}>Data</th><th className={th}>Comprador</th><th className={th}>Canal</th><th className={th}>Fase</th>
+              <th className={cn(th, "text-right")}>Qtd</th><th className={cn(th, "text-right")}>Valor</th><th className={cn(th, "text-right")}>Taxa</th><th className={cn(th, "text-right")}>Frete</th>
+              <th className={th}>Entregue</th><th className={th}></th>
+            </tr></thead>
+            <tbody>
+              {sales.map((s) => (
+                <tr key={s.id} className="border-b border-border/70">
+                  <td className={cn(td, "whitespace-nowrap")}>{dmy(s.soldAt)}</td>
+                  <td className={td}>
+                    <p className="font-medium text-ink">{s.buyerName}{s.orderCode ? <span className="ml-1.5 text-[11.5px] text-ink-faint">{s.orderCode}</span> : null}</p>
+                    <p className="text-[12px] text-ink-muted">{[s.cityUf, s.email, s.phone].filter(Boolean).join(" · ")}</p>
+                    {s.notes && <p className="text-[12px] text-ink-faint">{s.notes}</p>}
+                  </td>
+                  <td className={td}>{channelLabel(s.channel)}{s.paymentMethod ? <span className="text-ink-faint"> · {s.paymentMethod}</span> : null}</td>
+                  <td className={td}>{s.phase === "pre_venda" ? "Pré-venda" : "Venda"}</td>
+                  <td className={cn(td, "text-right tabular-nums")}>{s.qty}</td>
+                  <td className={cn(td, "text-right tabular-nums")}>{money(s.qty * s.unitPrice)}</td>
+                  <td className={cn(td, "text-right tabular-nums text-ink-muted")}>{money(saleFee(s, cfg))}{s.fee === null && s.channel === "site" ? "*" : ""}</td>
+                  <td className={cn(td, "text-right tabular-nums text-ink-muted")}>{money(saleShipping(s, cfg))}</td>
+                  <td className={td}>
+                    <IconAction action={toggleDelivered.bind(null, s.id, !s.delivered)} label={s.delivered ? "Marcar como não entregue" : "Marcar como entregue"}>
+                      <span className={cn("flex h-5 w-5 items-center justify-center rounded border", s.delivered ? "border-money bg-money text-white" : "border-border-strong")}>
+                        {s.delivered && <Check className="h-3.5 w-3.5" />}
+                      </span>
+                    </IconAction>
+                  </td>
+                  <td className={td}><IconAction action={deleteSale.bind(null, s.id)} label="Excluir venda"><Trash2 className="h-3.5 w-3.5" /></IconAction></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="text-[11.5px] text-ink-faint">* taxa estimada pelas premissas ({cfg.pixFeePct}% no Pix, {cfg.cardFeePct}% no cartão). Pix direto não paga taxa.</p>
+      </section>
+
+      <section className="flex flex-col gap-2.5">
+        <h3 className="font-display text-[15px] font-semibold text-ink">Livros dados ({r.unitsGiven})</h3>
+        <AddForm title="+ Livro dado de presente" action={addGiveaway}>
+          <Field label="Data"><Input type="date" name="givenAt" defaultValue={today} /></Field>
+          <Field label="Para quem"><Input name="recipient" required /></Field>
+          <Field label="Quantidade"><Input name="qty" type="number" min={1} defaultValue={1} /></Field>
+          <Field label="Frete pago"><Input name="shippingCost" inputMode="decimal" /></Field>
+          <Field label="Motivo"><Input name="reason" placeholder="Parceria, influenciador, presente..." /></Field>
+        </AddForm>
+        {gifts.length > 0 && (
+          <div className={cn(box, "overflow-x-auto")}>
+            <table className="w-full min-w-[560px] text-[13px]">
+              <thead><tr className="border-b border-border text-ink-muted"><th className={th}>Data</th><th className={th}>Para quem</th><th className={th}>Motivo</th><th className={cn(th, "text-right")}>Qtd</th><th className={cn(th, "text-right")}>Custo</th><th className={th}></th></tr></thead>
+              <tbody>
+                {gifts.map((g) => (
+                  <tr key={g.id} className="border-b border-border/70">
+                    <td className={td}>{dmy(g.givenAt)}</td><td className={td}>{g.recipient}</td><td className={cn(td, "text-ink-muted")}>{g.reason}</td>
+                    <td className={cn(td, "text-right tabular-nums")}>{g.qty}</td>
+                    <td className={cn(td, "text-right tabular-nums")}>{money(g.qty * r.unitCost + (g.shippingCost ?? 0))}</td>
+                    <td className={td}><IconAction action={deleteGiveaway.bind(null, g.id)} label="Excluir"><Trash2 className="h-3.5 w-3.5" /></IconAction></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-2.5">
+        <h3 className="font-display text-[15px] font-semibold text-ink">Investimento ({money(r.investment)})</h3>
+        <AddForm title="+ Novo custo (gráfica, revisão, capa, ISBN...)" action={addCost}>
+          <Field label="Data"><Input type="date" name="paidAt" defaultValue={today} /></Field>
+          <Field label="Categoria"><Select name="category" defaultValue="impressao">{COST_CATEGORIES.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}</Select></Field>
+          <Field label="Descrição"><Input name="description" required /></Field>
+          <Field label="Valor"><Input name="amount" inputMode="decimal" required /></Field>
+          <Field label="Exemplares (só impressão)"><Input name="units" type="number" min={1} /></Field>
+        </AddForm>
+        {costs.length > 0 && (
+          <div className={cn(box, "overflow-x-auto")}>
+            <table className="w-full min-w-[560px] text-[13px]">
+              <thead><tr className="border-b border-border text-ink-muted"><th className={th}>Data</th><th className={th}>Categoria</th><th className={th}>Descrição</th><th className={cn(th, "text-right")}>Exemplares</th><th className={cn(th, "text-right")}>Valor</th><th className={th}></th></tr></thead>
+              <tbody>
+                {costs.map((c) => (
+                  <tr key={c.id} className="border-b border-border/70">
+                    <td className={td}>{dmy(c.paidAt)}</td><td className={td}>{categoryLabel(c.category)}</td><td className={td}>{c.description}</td>
+                    <td className={cn(td, "text-right tabular-nums")}>{c.units ?? ""}</td><td className={cn(td, "text-right tabular-nums")}>{money(c.amount)}</td>
+                    <td className={td}><IconAction action={deleteCost.bind(null, c.id)} label="Excluir"><Trash2 className="h-3.5 w-3.5" /></IconAction></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-2.5">
+        <div>
+          <h3 className="font-display text-[15px] font-semibold text-ink">Premissas</h3>
+          <p className="text-[12.5px] text-ink-muted">Ajuste com os números reais do Mercado Pago e do seu contador; todas as contas se refazem.</p>
+        </div>
+        <form action={saveSettings} className={cn(box, "grid grid-cols-2 gap-3 px-4 py-4 md:grid-cols-6")}>
+          <Field label="Preço pré-venda"><Input name="presalePrice" inputMode="decimal" defaultValue={String(cfg.presalePrice).replace(".", ",")} /></Field>
+          <Field label="Preço normal"><Input name="regularPrice" inputMode="decimal" defaultValue={cfg.regularPrice ? String(cfg.regularPrice).replace(".", ",") : ""} placeholder="A definir" /></Field>
+          <Field label="Taxa Pix (%)"><Input name="pixFeePct" inputMode="decimal" defaultValue={String(cfg.pixFeePct).replace(".", ",")} /></Field>
+          <Field label="Taxa cartão (%)"><Input name="cardFeePct" inputMode="decimal" defaultValue={String(cfg.cardFeePct).replace(".", ",")} /></Field>
+          <Field label="Imposto (%)"><Input name="taxPct" inputMode="decimal" defaultValue={String(cfg.taxPct).replace(".", ",")} /></Field>
+          <Field label="Frete médio por envio"><Input name="shippingAvg" inputMode="decimal" defaultValue={String(cfg.shippingAvg).replace(".", ",")} /></Field>
+          <div className="col-span-2 md:col-span-6"><Button type="submit" size="sm">Salvar premissas</Button></div>
+        </form>
+      </section>
+    </div>
+  );
+}

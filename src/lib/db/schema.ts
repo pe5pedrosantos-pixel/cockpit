@@ -588,3 +588,65 @@ export type SmAnalysis = typeof smAnalyses.$inferSelect;
 export type SmIdea = typeof smIdeas.$inferSelect;
 export type SmRun = typeof smRuns.$inferSelect;
 export type SmMedia = typeof smMedia.$inferSelect;
+
+
+// ─── Livro "O Poder das Conexões": vendas, brindes, custos e premissas ────
+
+export const bookSales = pgTable("book_sales", {
+  id: serial("id").primaryKey(),
+  soldAt: date("sold_at").notNull(),
+  // site (checkout Mercado Pago) | pix (direto, fora do site) | outro
+  channel: text("channel").notNull().default("site"),
+  // pre_venda | venda
+  phase: text("phase").notNull().default("pre_venda"),
+  orderCode: text("order_code"),
+  buyerName: text("buyer_name").notNull(),
+  email: text("email"),
+  phone: text("phone"),
+  cityUf: text("city_uf"),
+  qty: integer("qty").notNull().default(1),
+  unitPrice: numeric("unit_price", { precision: 10, scale: 2 }).notNull(),
+  // pix | cartao | dinheiro
+  paymentMethod: text("payment_method"),
+  // taxa real cobrada; vazio = estimada pelas premissas
+  fee: numeric("fee", { precision: 10, scale: 2 }),
+  // frete pago por você; vazio = frete médio das premissas (só vendas do site)
+  shippingCost: numeric("shipping_cost", { precision: 10, scale: 2 }),
+  delivered: boolean("delivered").notNull().default(false),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const bookGiveaways = pgTable("book_giveaways", {
+  id: serial("id").primaryKey(),
+  givenAt: date("given_at").notNull(),
+  recipient: text("recipient").notNull(),
+  qty: integer("qty").notNull().default(1),
+  reason: text("reason"),
+  shippingCost: numeric("shipping_cost", { precision: 10, scale: 2 }),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const bookCosts = pgTable("book_costs", {
+  id: serial("id").primaryKey(),
+  paidAt: date("paid_at").notNull(),
+  // impressao | revisao | design | isbn | embalagem | marketing | outros
+  category: text("category").notNull().default("outros"),
+  description: text("description").notNull(),
+  amount: numeric("amount", { precision: 10, scale: 2 }).notNull(),
+  // exemplares que esse custo produziu (só para impressão): define o custo por livro
+  units: integer("units"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const bookSettings = pgTable("book_settings", {
+  id: serial("id").primaryKey(),
+  presalePrice: numeric("presale_price", { precision: 10, scale: 2 }).notNull().default("44.90"),
+  regularPrice: numeric("regular_price", { precision: 10, scale: 2 }),
+  pixFeePct: numeric("pix_fee_pct", { precision: 6, scale: 3 }).notNull().default("0.99"),
+  cardFeePct: numeric("card_fee_pct", { precision: 6, scale: 3 }).notNull().default("4.98"),
+  taxPct: numeric("tax_pct", { precision: 6, scale: 3 }).notNull().default("4"),
+  shippingAvg: numeric("shipping_avg", { precision: 10, scale: 2 }).notNull().default("0"),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});

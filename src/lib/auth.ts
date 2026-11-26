@@ -16,7 +16,7 @@ export interface Session {
 }
 
 /** Páginas que só o admin abre (o middleware também bloqueia). */
-export const ADMIN_ONLY_PATHS = ["/erp", "/integracoes"];
+export const ADMIN_ONLY_PATHS = ["/erp", "/integracoes", "/livro"];
 
 function getSecret() {
   const secret = process.env.AUTH_SECRET;
