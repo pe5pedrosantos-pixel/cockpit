@@ -36,6 +36,25 @@ const EXT: Record<string, string> = {
   "application/pdf": "pdf",
 };
 
+/** Tipo pela extensão, para links que respondem com um tipo genérico. */
+const TYPE_BY_EXT: Record<string, string> = {
+  ...Object.fromEntries(Object.entries(EXT).map(([type, ext]) => [ext, type])),
+  jpeg: "image/jpeg",
+};
+
+/**
+ * Alguns servidores (como o raw.githubusercontent.com, usado pela rotina de
+ * social media) respondem PDF como "application/octet-stream". Sem o tipo
+ * certo, o PDF fica guardado como arquivo genérico.
+ */
+const GENERIC_TYPES = new Set(["", "application/octet-stream", "binary/octet-stream", "text/plain"]);
+
+function resolveContentType(headerType: string, fileName: string) {
+  const ext = fileName.includes(".") ? (fileName.split(".").pop() ?? "").toLowerCase() : "";
+  if (GENERIC_TYPES.has(headerType) && TYPE_BY_EXT[ext]) return TYPE_BY_EXT[ext];
+  return headerType || "application/octet-stream";
+}
+
 /** Nome de arquivo seguro para o caminho do Blob. */
 export function safeName(name: string) {
   const clean = name
@@ -97,8 +116,8 @@ export async function copyFromUrl(sourceUrl: string, folder: string) {
     if (!res.ok || !res.body) throw new StorageError(`Não consegui baixar o arquivo (HTTP ${res.status}).`);
     const length = Number(res.headers.get("content-length") ?? 0);
     if (length > MAX_COPY_BYTES) throw new StorageError("Arquivo grande demais (máximo de 300 MB).");
-    const contentType = (res.headers.get("content-type") ?? "").split(";")[0].trim() || "application/octet-stream";
     const fromPath = decodeURIComponent(parsed.pathname.split("/").pop() ?? "");
+    const contentType = resolveContentType((res.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase(), fromPath);
     const ext = EXT[contentType] ?? (fromPath.includes(".") ? fromPath.split(".").pop() : "bin");
     const base = safeName(fromPath.replace(/\.[^.]+$/, "")) || "arquivo";
     const blob = await put(`${folder}/${base}.${ext}`, res.body, {
