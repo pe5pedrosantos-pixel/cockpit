@@ -14,7 +14,9 @@ import { Num } from "@/components/motion/num";
 import { Hero } from "@/components/ui/hero";
 import { SyncButton } from "@/components/sync-button";
 import { DealDetail } from "@/components/deal-detail";
-import { getPipedriveConfig, isPipedriveConfigured } from "@/lib/pipedrive/client";
+import { crmSource } from "@/lib/crm-source";
+import { getPipedriveConfig } from "@/lib/pipedrive/client";
+import { CRM_URL } from "@/lib/sobe/client";
 import { brl, dateShort, todayISO } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -37,12 +39,13 @@ export default async function FunilPage({
   }>;
 }) {
   const filters = await searchParams;
-  const configured = isPipedriveConfigured();
+  const fonte = crmSource();
+  const configured = fonte.configured;
   const pdDomain = getPipedriveConfig()?.domain || null;
 
   const [allDeals, [integration]] = await Promise.all([
     db.select().from(pipelineDeals).orderBy(asc(pipelineDeals.stageOrder)),
-    db.select().from(integrations).where(eq(integrations.provider, "pipedrive")),
+    db.select().from(integrations).where(eq(integrations.provider, fonte.provider)),
   ]);
 
   const lastSyncAt = integration?.lastSyncAt ?? null;
@@ -103,7 +106,7 @@ export default async function FunilPage({
             </h2>
             <p className="max-w-xl text-sm text-ink-muted">
               {configured
-                ? "Clique em “Sincronizar agora” para trazer os negócios, etapas e atividades do Pipedrive."
+                ? "Clique em “Sincronizar agora” para trazer os negócios, as etapas e as atividades."
                 : "Adicione PIPEDRIVE_API_TOKEN e PIPEDRIVE_COMPANY_DOMAIN nas variáveis de ambiente para ativar o funil."}
             </p>
             {syncError && (
@@ -157,8 +160,13 @@ export default async function FunilPage({
       stageOrder.set(name, order);
     }
   }
+  // o CRM da SOBE informa todas as etapas, inclusive as vazias
+  const etapasCrm = (integration?.meta as { etapas?: { nome: string; posicao: number; tipo: string }[] } | null)?.etapas ?? [];
+  const fechadas = new Set(etapasCrm.filter((e) => e.tipo !== "open").map((e) => e.nome));
+  if (fonte.readOnly) for (const e of etapasCrm) stageOrder.set(e.nome, e.posicao);
   const stages = [...stageOrder.entries()]
     .sort((a, b) => a[1] - b[1])
+    .filter(([name]) => statusFilter !== "open" || !fechadas.has(name))
     .map(([name]) => name);
 
   const owners = [
@@ -216,9 +224,9 @@ export default async function FunilPage({
       />
       {lastSyncAt && (
         <p className="px-1 text-[14.5px] text-ink-muted">
-          Dados do Pipedrive, de{" "}
+          Dados do {fonte.name}, de{" "}
           {lastSyncAt.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" })}.
-          Clique num negócio para ver atividades e notas.
+          Clique num negócio para ver os detalhes.
         </p>
       )}
 
@@ -266,8 +274,9 @@ export default async function FunilPage({
                         personName: d.personName,
                         stageName: d.stageName,
                         ownerName: d.ownerName,
-                        pipedriveUrl:
-                          pdDomain && d.pipedriveId
+                        crmUrl: fonte.readOnly
+                          ? `${CRM_URL}/negocios/${(d.raw as { crmId?: string } | null)?.crmId ?? ""}`
+                          : pdDomain && d.pipedriveId
                             ? `https://${pdDomain}.pipedrive.com/deal/${d.pipedriveId}`
                             : null,
                       }}

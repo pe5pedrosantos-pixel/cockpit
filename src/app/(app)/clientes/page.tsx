@@ -4,17 +4,17 @@ import { integrations } from "@/lib/db/schema";
 import { ClientList } from "@/components/client-list";
 import { CrmActivityList } from "@/components/crm-activities";
 import { SyncButton } from "@/components/sync-button";
-import { isPipedriveConfigured } from "@/lib/pipedrive/client";
+import { crmSource } from "@/lib/crm-source";
 import { getClients, getDueActivities } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
 
 export default async function ClientesPage() {
-  const configured = isPipedriveConfigured();
+  const configured = crmSource().configured;
   const [clients, due, [integration]] = await Promise.all([
     getClients(),
     getDueActivities(),
-    db.select().from(integrations).where(eq(integrations.provider, "pipedrive")),
+    db.select().from(integrations).where(eq(integrations.provider, crmSource().provider)),
   ]);
   const lastSyncAt = integration?.lastSyncAt ?? null;
 

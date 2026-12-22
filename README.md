@@ -26,7 +26,8 @@ npm run dev
 | `DATABASE_URL` | Connection string do Postgres (Supabase: use o **Transaction pooler**, porta 6543) |
 | `AUTH_SECRET` | Segredo do JWT de sessão (`openssl rand -base64 32`) |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Credenciais do único usuário |
-| `PIPEDRIVE_API_TOKEN` / `PIPEDRIVE_COMPANY_DOMAIN` | Fase 2 — deixar vazio por enquanto |
+| `SOBE_CRM_TOKEN` | Token pessoal do CRM da SOBE (crm.sobe.ae → Integrações → Tokens de API). Com ele, o funil da SOBE vem do CRM, só leitura |
+| `PIPEDRIVE_API_TOKEN` / `PIPEDRIVE_COMPANY_DOMAIN` | Fonte antiga do funil, usada só enquanto não houver `SOBE_CRM_TOKEN` |
 | `MCP_SECRET` | Senha do conector do Claude (aba Social Media). Mínimo 24 caracteres: `openssl rand -hex 24` |
 | `ANTHROPIC_API_KEY` | Opcional. Liga o Claude dentro da aba Social Media (ideias, legendas, análises) |
 | `ANTHROPIC_MODEL` | Opcional. Modelo da API da Anthropic (padrão: `claude-sonnet-5-5`) |

@@ -9,7 +9,8 @@ import { activities, pipelineDeals } from "@/lib/db/schema";
 import { toPipedriveDue } from "@/lib/activities";
 import { getDealActivities } from "@/lib/queries";
 import { getSession } from "@/lib/auth";
-import { syncPipedrive, type SyncResult } from "@/lib/pipedrive/sync";
+import { crmSource, syncCrm } from "@/lib/crm-source";
+import type { SyncResult } from "@/lib/pipedrive/sync";
 import {
   getPipedriveConfig,
   pipedrive,
@@ -21,6 +22,9 @@ async function requireAuth() {
   if (!session) throw new Error("Não autenticado");
 }
 
+/** Com o CRM da SOBE como fonte, nada pode ir parar no Pipedrive. */
+const SO_LEITURA = { ok: false, message: "Essa alteração é feita no CRM da SOBE." };
+
 function revalidateAll() {
   revalidatePath("/");
   revalidatePath("/funil");
@@ -30,7 +34,7 @@ function revalidateAll() {
 
 export async function syncPipedriveAction(): Promise<SyncResult> {
   await requireAuth();
-  const result = await syncPipedrive();
+  const result = await syncCrm();
   revalidateAll();
   return result;
 }
@@ -64,6 +68,7 @@ export async function createDealAction(
   await requireAuth();
 
   const config = getPipedriveConfig();
+  if (crmSource().readOnly) return SO_LEITURA;
   if (!config) {
     return { ok: false, message: "Pipedrive não configurado." };
   }
@@ -109,7 +114,7 @@ export async function createDealAction(
     });
 
     // traz o registro recém-criado (e o resto) para o banco local
-    await syncPipedrive();
+    await syncCrm();
     revalidateAll();
 
     return {
@@ -142,6 +147,7 @@ export async function setDealRecurrence(
   monthlyValue?: number | null
 ) {
   await requireAuth();
+  if (crmSource().readOnly) return;
   await db
     .update(pipelineDeals)
     .set({
@@ -200,6 +206,7 @@ const newActivitySchema = z.object({
 export async function createActivityAction(formData: FormData): Promise<CrmResult> {
   await requireAuth();
   const config = getPipedriveConfig();
+  if (crmSource().readOnly) return SO_LEITURA;
   if (!config) return { ok: false, message: "Pipedrive não configurado." };
 
   const raw = Object.fromEntries(formData.entries());
@@ -227,7 +234,7 @@ export async function createActivityAction(formData: FormData): Promise<CrmResul
       note: data.note ?? null,
     });
     // a sincronização atualiza também o "próximo passo" do negócio
-    await syncPipedrive();
+    await syncCrm();
     revalidateAll();
     return { ok: true, message: `Atividade "${data.subject}" criada no Pipedrive.` };
   } catch (e) {
@@ -245,6 +252,7 @@ export async function setActivityDoneAction(
 ): Promise<CrmResult> {
   await requireAuth();
   const config = getPipedriveConfig();
+  if (crmSource().readOnly) return SO_LEITURA;
   if (!config) return { ok: false, message: "Pipedrive não configurado." };
 
   const [row] = await db
@@ -263,7 +271,7 @@ export async function setActivityDoneAction(
 
   await db.update(activities).set({ done }).where(eq(activities.id, activityId));
   after(async () => {
-    await syncPipedrive();
+    await syncCrm();
     revalidateAll();
   });
   revalidateAll();
@@ -283,6 +291,7 @@ const noteSchema = z.object({
 export async function addNoteAction(formData: FormData): Promise<CrmResult> {
   await requireAuth();
   const config = getPipedriveConfig();
+  if (crmSource().readOnly) return SO_LEITURA;
   if (!config) return { ok: false, message: "Pipedrive não configurado." };
 
   const raw = Object.fromEntries(formData.entries());

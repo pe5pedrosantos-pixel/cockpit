@@ -13,6 +13,7 @@ import { Check } from "@/components/motion/check";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Input, Label, Select, Textarea } from "@/components/ui/input";
+import { useCrm } from "@/components/crm-context";
 import { todayISO } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -91,6 +92,7 @@ function CrmActivityRow({
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const today = todayISO();
+  const crm = useCrm();
 
   const toggle = () => {
     const next = !done;
@@ -115,12 +117,14 @@ function CrmActivityRow({
         "flex items-start gap-3 rounded-[15px] bg-soft px-3.5 py-3"
       )}
     >
-      <Check
-        on={done}
-        disabled={isPending}
-        onClick={toggle}
-        aria-label={done ? "Reabrir atividade" : "Concluir atividade"}
-      />
+      {!crm.readOnly && (
+        <Check
+          on={done}
+          disabled={isPending}
+          onClick={toggle}
+          aria-label={done ? "Reabrir atividade" : "Concluir atividade"}
+        />
+      )}
       <div className="min-w-0 flex-1">
         <p>
           <span className="risca font-semibold leading-snug" data-on={done ? "1" : undefined}>{a.subject}</span>
@@ -166,6 +170,8 @@ export function ActivityFormDialog({
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [isPending, startTransition] = useTransition();
   const types = useActivityTypes(open);
+  const crm = useCrm();
+  if (crm.readOnly) return null;
 
   return (
     <Dialog
@@ -247,6 +253,9 @@ export function NoteFormDialog({ target, trigger }: { target: Target; trigger?: 
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  const crm = useCrm();
+  if (crm.readOnly) return null;
 
   return (
     <Dialog

@@ -6,6 +6,7 @@ import { createDealAction } from "@/lib/actions/pipedrive";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Input, Label, Select } from "@/components/ui/input";
+import { useCrm } from "@/components/crm-context";
 import { todayISO } from "@/lib/format";
 
 export interface StageOption {
@@ -19,6 +20,7 @@ export function DealFormDialog({ stages }: { stages: StageOption[] }) {
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const crm = useCrm();
 
   function onSubmit(formData: FormData) {
     setError(null);
@@ -32,6 +34,8 @@ export function DealFormDialog({ stages }: { stages: StageOption[] }) {
       else setError(result.message);
     });
   }
+
+  if (crm.readOnly) return null;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>

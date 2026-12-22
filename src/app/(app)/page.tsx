@@ -12,7 +12,7 @@ import { TaskItem } from "@/components/task-item";
 import { WonDeals } from "@/components/won-deals";
 import { buildAlerts } from "@/lib/alerts";
 import { isAdmin } from "@/lib/auth";
-import { isPipedriveConfigured } from "@/lib/pipedrive/client";
+import { crmSource } from "@/lib/crm-source";
 import {
   getActiveCompanies,
   getActiveGoals,
@@ -82,7 +82,7 @@ export default async function DashboardPage() {
     getOverdueTasks(),
     getActiveCompanies(),
     db.select().from(pipelineDeals).where(eq(pipelineDeals.status, "open")),
-    db.select().from(integrations).where(eq(integrations.provider, "pipedrive")),
+    db.select().from(integrations).where(eq(integrations.provider, crmSource().provider)),
     db.select().from(pipelineDeals).where(eq(pipelineDeals.status, "won")),
     getActiveGoals(),
     getRecentItems(),
@@ -404,7 +404,7 @@ export default async function DashboardPage() {
       <div className="flex justify-end">
         <SyncButton
           lastSyncAt={integration?.lastSyncAt?.toISOString() ?? null}
-          configured={isPipedriveConfigured()}
+          configured={crmSource().configured}
           auto
         />
       </div>

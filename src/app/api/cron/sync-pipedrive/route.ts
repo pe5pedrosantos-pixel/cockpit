@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { syncPipedrive } from "@/lib/pipedrive/sync";
-import { isPipedriveConfigured } from "@/lib/pipedrive/client";
+import { crmSource, syncCrm } from "@/lib/crm-source";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -26,13 +25,13 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false }, { status: 401 });
   }
 
-  if (!isPipedriveConfigured()) {
+  if (!crmSource().configured) {
     return NextResponse.json({
       ok: false,
-      message: "Pipedrive não configurado — sincronização ignorada.",
+      message: "CRM não configurado: sincronização ignorada.",
     });
   }
 
-  const result = await syncPipedrive();
+  const result = await syncCrm();
   return NextResponse.json(result, { status: result.ok ? 200 : 502 });
 }

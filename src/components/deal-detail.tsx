@@ -6,6 +6,7 @@ import { getDealActivitiesAction } from "@/lib/actions/pipedrive";
 import type { ActivityRowData } from "@/lib/activities";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { ActivityFormDialog, CrmActivityList, NoteFormDialog } from "@/components/crm-activities";
+import { useCrm } from "@/components/crm-context";
 import { cn } from "@/lib/utils";
 
 export interface DealDetailData {
@@ -16,12 +17,12 @@ export interface DealDetailData {
   personName: string | null;
   stageName: string | null;
   ownerName: string | null;
-  pipedriveUrl: string | null;
+  crmUrl: string | null;
 }
 
 /**
  * Card do funil clicável: abre o negócio com as atividades (concluir),
- * nova atividade e registro de nota — tudo gravado direto no Pipedrive.
+ * nova atividade e registro de nota (quando a fonte aceita escrita).
  */
 export function DealDetail({
   deal,
@@ -32,6 +33,7 @@ export function DealDetail({
   className?: string;
   children: React.ReactNode;
 }) {
+  const crm = useCrm();
   const [open, setOpen] = useState(false);
   const [acts, setActs] = useState<ActivityRowData[] | null>(null);
 
@@ -76,14 +78,14 @@ export function DealDetail({
           <div className="mb-5 flex flex-wrap gap-2">
             <ActivityFormDialog target={target} onDone={load} />
             <NoteFormDialog target={target} />
-            {deal.pipedriveUrl && (
+            {deal.crmUrl && (
               <a
-                href={deal.pipedriveUrl}
+                href={deal.crmUrl}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-1 px-2 text-[14px] text-ink-muted hover:text-coral"
               >
-                Abrir no Pipedrive <ExternalLink className="h-3 w-3" />
+                Abrir no {crm.name} <ExternalLink className="h-3 w-3" />
               </a>
             )}
           </div>

@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { sql } from "drizzle-orm";
 import { getSession } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { CrmProvider } from "@/components/crm-context";
+import { crmSource } from "@/lib/crm-source";
 import { Shell } from "@/components/shell";
 import { currentMonthRef } from "@/lib/format";
 import { OPEN_STAGES } from "@/lib/leads";
@@ -43,6 +45,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const session = await getSession();
   // colaborador desativado (ou sessão inválida) volta para o login
   if (!session) redirect("/login");
+  const fonte = crmSource();
   const admin = session.role === "admin";
 
   const [summaries, counts] = await Promise.all([
@@ -51,6 +54,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   ]);
 
   return (
+    <CrmProvider value={{ readOnly: fonte.readOnly, name: fonte.name }}>
     <Shell
       brands={summaries.map((s) => ({
         name: s.company.name,
@@ -63,5 +67,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     >
       {children}
     </Shell>
+    </CrmProvider>
   );
 }

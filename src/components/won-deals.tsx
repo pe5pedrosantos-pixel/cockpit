@@ -6,6 +6,7 @@ import { setDealRecurrence } from "@/lib/actions/pipedrive";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { brl, dateShort } from "@/lib/format";
+import { useCrm } from "@/components/crm-context";
 import { cn } from "@/lib/utils";
 
 export interface WonDealRow {
@@ -38,6 +39,7 @@ export function WonDeals({ deals }: { deals: WonDealRow[] }) {
 function WonDealItem({ deal }: { deal: WonDealRow }) {
   const [isPending, startTransition] = useTransition();
   const [editing, setEditing] = useState(false);
+  const crm = useCrm();
   const [monthly, setMonthly] = useState(
     deal.monthly > 0 ? String(deal.monthly) : ""
   );
@@ -93,7 +95,7 @@ function WonDealItem({ deal }: { deal: WonDealRow }) {
           className="h-7 w-24 text-xs"
           aria-label="Valor mensal"
         />
-      ) : (
+      ) : crm.readOnly ? null : (
         <button
           onClick={toggle}
           disabled={isPending}
