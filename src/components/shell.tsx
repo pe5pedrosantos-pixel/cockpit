@@ -53,7 +53,7 @@ const HREF: Record<Area, string> = {
 };
 const ORDEM: Area[] = ["hoje", "funil", "entregas", "social", "grana", "clientes", "tarefas", "calendario", "livro", "integracoes", "cadastros"];
 const PRINCIPAIS: Area[] = ["hoje", "funil", "entregas", "social"];
-const SO_ADMIN: Area[] = ["grana", "livro", "integracoes"];
+const SO_ADMIN: Area[] = ["grana"];
 const VOLTA = 56.55; // perímetro do anel
 
 interface Onda {
@@ -317,7 +317,7 @@ export function Shell({
               const on = a === area;
               return (
                 <span key={a} className="contents">
-                  {a === (isAdmin ? "integracoes" : "cadastros") && <hr />}
+                  {a === "integracoes" && <hr />}
                   <Link
                     href={HREF[a]}
                     prefetch={false}

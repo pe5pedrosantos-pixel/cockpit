@@ -4,7 +4,7 @@ import { jwtVerify } from "jose";
 const SESSION_COOKIE = "cockpit_session";
 const PUBLIC_PATHS = ["/login", "/convite"];
 // manter igual a ADMIN_ONLY_PATHS em src/lib/auth.ts
-const ADMIN_ONLY_PATHS = ["/erp", "/integracoes", "/livro"];
+const ADMIN_ONLY_PATHS = ["/erp"];
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;

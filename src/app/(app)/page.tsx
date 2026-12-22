@@ -11,7 +11,7 @@ import { SyncButton } from "@/components/sync-button";
 import { TaskItem } from "@/components/task-item";
 import { WonDeals } from "@/components/won-deals";
 import { buildAlerts } from "@/lib/alerts";
-import { isAdmin } from "@/lib/auth";
+import { getSession } from "@/lib/auth";
 import { crmSource } from "@/lib/crm-source";
 import {
   getActiveCompanies,
@@ -61,7 +61,9 @@ function diaPorExtenso(iso: string) {
 export default async function DashboardPage() {
   const monthRef = currentMonthRef();
   const today = todayISO();
-  const admin = await isAdmin();
+  const session = await getSession();
+  const admin = session?.role === "admin";
+  const nome = (admin ? "Pedro" : session?.name?.split(" ")[0]) || "tudo bem";
 
   const [
     summaries,
@@ -178,7 +180,7 @@ export default async function DashboardPage() {
         <div className="hj">
           <div>
             <p className="sob">
-              {greeting()}, Pedro. Hoje é {diaPorExtenso(today)}.
+              {greeting()}, {nome}. Hoje é {diaPorExtenso(today)}.
             </p>
             <h1>
               {pendentes.length === 0

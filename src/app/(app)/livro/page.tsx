@@ -1,9 +1,9 @@
-import { redirect } from "next/navigation";
 import { asc, desc } from "drizzle-orm";
 import { Check, Trash2 } from "lucide-react";
 import { db } from "@/lib/db";
 import { bookCosts, bookGiveaways, bookSales, bookSettings } from "@/lib/db/schema";
 import { isAdmin } from "@/lib/auth";
+import { BookTeamView } from "@/components/book-team-view";
 import { BookShelf } from "@/components/book-shelf";
 import { Num } from "@/components/motion/num";
 import { Stat } from "@/components/ui/card";
@@ -68,7 +68,8 @@ function IconAction({ action, label, children }: { action: () => Promise<void>; 
 }
 
 export default async function LivroPage() {
-  if (!(await isAdmin())) redirect("/");
+  // colaborador: só vendas e entregas; o dinheiro nem é lido do banco
+  if (!(await isAdmin())) return <BookTeamView />;
   const [saleRows, giftRows, costRows, [cfgRow]] = await Promise.all([
     db.select().from(bookSales).orderBy(desc(bookSales.soldAt), desc(bookSales.id)),
     db.select().from(bookGiveaways).orderBy(desc(bookGiveaways.givenAt)),

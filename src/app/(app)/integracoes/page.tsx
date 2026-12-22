@@ -1,5 +1,3 @@
-import { redirect } from "next/navigation";
-import { isAdmin } from "@/lib/auth";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { activities, integrations, leads, pipelineDeals } from "@/lib/db/schema";
@@ -13,7 +11,6 @@ import { crmSource } from "@/lib/crm-source";
 export const dynamic = "force-dynamic";
 
 export default async function IntegracoesPage() {
-  if (!(await isAdmin())) redirect("/");
   const fonte = crmSource();
   const sobe = fonte.readOnly;
   const [[pipedrive], dealRows, actRows, siteLeads] = await Promise.all([

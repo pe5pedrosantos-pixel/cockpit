@@ -2,6 +2,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { desc, gte, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { isAdmin } from "@/lib/auth";
 import { smAnalyses, smIdeas, smMetrics, smRuns } from "@/lib/db/schema";
 import {
   getSettings,
@@ -172,7 +173,10 @@ export default async function SocialPage({
   const forClaude = openReq.filter((r) => r.direction === "para_claude").length;
   const waiting = queue.filter((p) => p.status === "aguardando_ok");
   // com post esperando o OK, a tela já abre na aprovação
-  const tab: Tab = TABS.some((t) => t.key === aba) ? (aba as Tab) : waiting.length > 0 ? "fila" : "calendario";
+  // a aba Conexões mostra o endereço do conector, que vale como senha: só o admin
+  const admin = await isAdmin();
+  const tabs = TABS.filter((t) => admin || t.key !== "conexoes");
+  const tab: Tab = tabs.some((t) => t.key === aba) ? (aba as Tab) : waiting.length > 0 ? "fila" : "calendario";
   const proximo = posts
     .filter((p) => p.date >= today && p.status !== "cancelado")
     .sort((x, y) => x.date.localeCompare(y.date))[0];
@@ -251,7 +255,7 @@ export default async function SocialPage({
       )}
 
       <Seg label="Seções da social media" className="self-start">
-        {TABS.map((t) => {
+        {tabs.map((t) => {
           const b = badge(t.key);
           const active = t.key === tab;
           return (
@@ -377,7 +381,7 @@ export default async function SocialPage({
         />
       )}
 
-      {tab === "conexoes" && (
+      {admin && tab === "conexoes" && (
         <ConnectionsPanel
           aiConfigured={aiEnabled}
           aiModel={aiModel()}

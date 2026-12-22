@@ -52,7 +52,7 @@ export function TeamManager({ members }: { members: Member[] }) {
   return (
     <div className="flex flex-col gap-2">
       <p className="text-[14px] text-ink-muted">
-        Colaboradores veem Hoje, funis, clientes, entregas, social, tarefas, calendário e cadastros. Financeiro, Livro e Integrações ficam só com você.
+        Colaboradores veem tudo, menos o Financeiro. No Livro, veem vendas e entregas, sem lucro, custos nem impostos. A equipe e a chave do conector do Claude também ficam só com você.
       </p>
       {members.map((m) => (
         <div key={m.id} className="flex flex-col gap-2 rounded-lg border border-border px-3 py-2.5">

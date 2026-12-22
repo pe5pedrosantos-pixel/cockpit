@@ -42,7 +42,7 @@ export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   email: text("email").notNull().unique(),
   name: text("name").notNull(),
-  // "admin" vê tudo; "colaborador" não vê ERP nem Integrações
+  // "admin" vê tudo; "colaborador" não vê o Financeiro nem os valores do Livro
   role: text("role").notNull().default("colaborador"),
   jobTitle: text("job_title"),
   passwordHash: text("password_hash"),
