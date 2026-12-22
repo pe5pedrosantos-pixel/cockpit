@@ -3,7 +3,6 @@ import { Check, Trash2 } from "lucide-react";
 import { db } from "@/lib/db";
 import { bookCosts, bookGiveaways, bookSales, bookSettings } from "@/lib/db/schema";
 import { isAdmin } from "@/lib/auth";
-import { BookTeamView } from "@/components/book-team-view";
 import { BookShelf } from "@/components/book-shelf";
 import { Num } from "@/components/motion/num";
 import { Stat } from "@/components/ui/card";
@@ -68,8 +67,8 @@ function IconAction({ action, label, children }: { action: () => Promise<void>; 
 }
 
 export default async function LivroPage() {
-  // colaborador: só vendas e entregas; o dinheiro nem é lido do banco
-  if (!(await isAdmin())) return <BookTeamView />;
+  // colaborador vê tudo, mas só o admin lança, altera e apaga
+  const admin = await isAdmin();
   const [saleRows, giftRows, costRows, [cfgRow]] = await Promise.all([
     db.select().from(bookSales).orderBy(desc(bookSales.soldAt), desc(bookSales.id)),
     db.select().from(bookGiveaways).orderBy(desc(bookGiveaways.givenAt)),
@@ -136,7 +135,7 @@ export default async function LivroPage() {
           forecast={r.breakevenDate ? `No ritmo atual, por volta de ${dmy(r.breakevenDate)}.` : null}
         >
           <Button asChild variant="outline">
-            <a href="#vendas">Registrar venda</a>
+            <a href="#vendas">{admin ? "Registrar venda" : "Ver vendas"}</a>
           </Button>
         </BookShelf>
       </section>
@@ -237,6 +236,7 @@ export default async function LivroPage() {
 
       <section id="vendas" className="flex scroll-mt-4 flex-col gap-2.5">
         <h3 className="titulo">Vendas ({r.unitsSold})</h3>
+        {admin && (
         <AddForm title="+ Nova venda (site, Pix direto, evento)" action={addSale}>
           <Field label="Data"><Input type="date" name="soldAt" defaultValue={today} /></Field>
           <Field label="Comprador"><Input name="buyerName" required /></Field>
@@ -251,6 +251,7 @@ export default async function LivroPage() {
           <Field label="Cidade/UF"><Input name="cityUf" /></Field>
           <Field label="Observação"><Input name="notes" /></Field>
         </AddForm>
+        )}
         <div className={cn(box, "overflow-x-auto")}>
           <table className="w-full min-w-[860px] text-[14.5px]">
             <thead><tr className="border-b border-border text-ink-muted">
@@ -274,13 +275,17 @@ export default async function LivroPage() {
                   <td className={cn(td, "text-right tabular-nums text-ink-muted")}>{money(saleFee(s, cfg))}{s.fee === null && s.channel === "site" ? "*" : ""}</td>
                   <td className={cn(td, "text-right tabular-nums text-ink-muted")}>{money(saleShipping(s, cfg))}</td>
                   <td className={td}>
+                    {admin ? (
                     <IconAction action={toggleDelivered.bind(null, s.id, !s.delivered)} label={s.delivered ? "Marcar como não entregue" : "Marcar como entregue"}>
                       <span className={cn("flex h-5 w-5 items-center justify-center rounded border", s.delivered ? "border-money bg-money text-paper" : "border-border-strong")}>
                         {s.delivered && <Check className="h-3.5 w-3.5" />}
                       </span>
                     </IconAction>
+                    ) : (
+                      <span className={s.delivered ? "text-money" : "text-ink-muted"}>{s.delivered ? "Sim" : "Não"}</span>
+                    )}
                   </td>
-                  <td className={td}><IconAction action={deleteSale.bind(null, s.id)} label="Excluir venda"><Trash2 className="h-3.5 w-3.5" /></IconAction></td>
+                  <td className={td}>{admin && <IconAction action={deleteSale.bind(null, s.id)} label="Excluir venda"><Trash2 className="h-3.5 w-3.5" /></IconAction>}</td>
                 </tr>
               ))}
             </tbody>
@@ -291,6 +296,7 @@ export default async function LivroPage() {
 
       <section className="flex flex-col gap-2.5">
         <h3 className="titulo">Livros dados ({r.unitsGiven})</h3>
+        {admin && (
         <AddForm title="+ Livro dado de presente" action={addGiveaway}>
           <Field label="Data"><Input type="date" name="givenAt" defaultValue={today} /></Field>
           <Field label="Para quem"><Input name="recipient" required /></Field>
@@ -298,6 +304,7 @@ export default async function LivroPage() {
           <Field label="Frete pago"><Input name="shippingCost" inputMode="decimal" /></Field>
           <Field label="Motivo"><Input name="reason" placeholder="Parceria, influenciador, presente..." /></Field>
         </AddForm>
+        )}
         {gifts.length > 0 && (
           <div className={cn(box, "overflow-x-auto")}>
             <table className="w-full min-w-[560px] text-[14.5px]">
@@ -308,7 +315,7 @@ export default async function LivroPage() {
                     <td className={td}>{dmy(g.givenAt)}</td><td className={td}>{g.recipient}</td><td className={cn(td, "text-ink-muted")}>{g.reason}</td>
                     <td className={cn(td, "text-right tabular-nums")}>{g.qty}</td>
                     <td className={cn(td, "text-right tabular-nums")}>{money(g.qty * r.unitCost + (g.shippingCost ?? 0))}</td>
-                    <td className={td}><IconAction action={deleteGiveaway.bind(null, g.id)} label="Excluir"><Trash2 className="h-3.5 w-3.5" /></IconAction></td>
+                    <td className={td}>{admin && <IconAction action={deleteGiveaway.bind(null, g.id)} label="Excluir"><Trash2 className="h-3.5 w-3.5" /></IconAction>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -319,6 +326,7 @@ export default async function LivroPage() {
 
       <section className="flex flex-col gap-2.5">
         <h3 className="titulo">Investimento ({money(r.investment)})</h3>
+        {admin && (
         <AddForm title="+ Novo custo (gráfica, revisão, capa, ISBN...)" action={addCost}>
           <Field label="Data"><Input type="date" name="paidAt" defaultValue={today} /></Field>
           <Field label="Categoria"><Select name="category" defaultValue="impressao">{COST_CATEGORIES.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}</Select></Field>
@@ -326,6 +334,7 @@ export default async function LivroPage() {
           <Field label="Valor"><Input name="amount" inputMode="decimal" required /></Field>
           <Field label="Exemplares (só impressão)"><Input name="units" type="number" min={1} /></Field>
         </AddForm>
+        )}
         {costs.length > 0 && (
           <div className={cn(box, "overflow-x-auto")}>
             <table className="w-full min-w-[560px] text-[14.5px]">
@@ -335,7 +344,7 @@ export default async function LivroPage() {
                   <tr key={c.id} className="border-b border-border/70">
                     <td className={td}>{dmy(c.paidAt)}</td><td className={td}>{categoryLabel(c.category)}</td><td className={td}>{c.description}</td>
                     <td className={cn(td, "text-right tabular-nums")}>{c.units ?? ""}</td><td className={cn(td, "text-right tabular-nums")}>{money(c.amount)}</td>
-                    <td className={td}><IconAction action={deleteCost.bind(null, c.id)} label="Excluir"><Trash2 className="h-3.5 w-3.5" /></IconAction></td>
+                    <td className={td}>{admin && <IconAction action={deleteCost.bind(null, c.id)} label="Excluir"><Trash2 className="h-3.5 w-3.5" /></IconAction>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -344,6 +353,7 @@ export default async function LivroPage() {
         )}
       </section>
 
+      {admin && (
       <section className="flex flex-col gap-2.5">
         <div>
           <h3 className="titulo">Premissas</h3>
@@ -359,6 +369,7 @@ export default async function LivroPage() {
           <div className="col-span-2 md:col-span-6"><Button type="submit" size="sm">Salvar premissas</Button></div>
         </form>
       </section>
+      )}
     </div>
   );
 }
