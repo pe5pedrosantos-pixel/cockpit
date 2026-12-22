@@ -90,6 +90,7 @@ export function goalProgress(
   const left = daysLeft(period.end, today);
   const totalDays = goal.period === "week" ? 7 : daysLeft(period.end, period.start);
   const elapsed = Math.max(totalDays - left, 0);
+  const startedBefore = goal.createdAt.toISOString().slice(0, 10) <= period.start;
   const expectedByNow = (goal.targetQty * elapsed) / Math.max(totalDays, 1);
 
   return {
@@ -100,7 +101,8 @@ export function goalProgress(
     percent: goal.targetQty > 0 ? Math.min(Math.round((done / goal.targetQty) * 100), 100) : 0,
     daysLeft: left,
     // atrasado quando está mais de 1 peça abaixo do esperado para o dia
-    behind: remaining > 0 && done + 1 <= Math.floor(expectedByNow),
+    // e só a partir do primeiro período completo: meta criada no meio do mês não nasce atrasada
+    behind: remaining > 0 && startedBefore && done + 1 <= Math.floor(expectedByNow),
     previousDone,
   };
 }
