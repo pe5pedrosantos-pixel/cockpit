@@ -114,6 +114,7 @@ export function ClientNotices({ dados, isAdmin }: { dados: AvisosArtes; isAdmin:
       {isAdmin && (
         <section className="painel">
           <h2>Novo acesso de cliente</h2>
+          <p className="mb-3 text-ink-muted">O link não vai por e-mail: copie e mande você, pelo WhatsApp.</p>
           <form
             className="grid items-end gap-3 md:grid-cols-[1fr_1fr_1.3fr_auto]"
             onSubmit={(e) => {
