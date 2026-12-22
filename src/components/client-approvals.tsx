@@ -1,9 +1,10 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { upload } from "@vercel/blob/client";
 import { Plus } from "lucide-react";
-import { aprovarParaCliente, enviarParaAprovacao, marcarPublicada, pedirAjusteInterno } from "@/lib/actions/artes";
+import { aprovarParaCliente, enviarParaAprovacao, lembrarAgora, marcarPublicada, pedirAjusteInterno } from "@/lib/actions/artes";
 import type { Entrega, PainelArtes } from "@/lib/artes/client";
 import { Feedback, useAction } from "@/components/social/bits";
 import { MediaGallery } from "@/components/social/media-gallery";
@@ -75,6 +76,9 @@ export function ClientApprovals({ painel, hoje, uploadEnabled }: { painel: Paine
                 <option key={c.id} value={c.id}>{c.nome}</option>
               ))}
             </Select>
+            <Button asChild variant="outline">
+              <Link href="/entregas/avisos">Avisos e acessos</Link>
+            </Button>
             <EnviarArte painel={painel} uploadEnabled={uploadEnabled} />
           </>
         }
@@ -184,6 +188,11 @@ function Cartao({ e, painel, hoje, uploadEnabled, pending, run }: {
             {e.aval?.por ? `, com o OK de ${e.aval.por}` : ""}.
             {e.ultimo_aviso_em ? ` Último e-mail em ${quando(e.ultimo_aviso_em)}.` : ""}
           </p>
+        )}
+        {e.status === "aprovacao" && (
+          <Button variant="outline" className="self-start" disabled={pending} onClick={() => run(() => lembrarAgora(e.cliente_id, e.id))}>
+            Lembrar o cliente agora
+          </Button>
         )}
         {(e.status === "aprovado" || e.status === "publicado") && e.decisao && (
           <p className="text-[14.5px] text-money">

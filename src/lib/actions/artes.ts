@@ -3,7 +3,17 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getSession } from "@/lib/auth";
-import { ArtesError, decidir, enviarArte, registrarPublicacao, type Autor } from "@/lib/artes/client";
+import {
+  ArtesError,
+  criarAcessoCliente,
+  decidir,
+  desativarAcessoCliente,
+  enviarArte,
+  lembrarCliente,
+  ligarAvisos,
+  registrarPublicacao,
+  type Autor,
+} from "@/lib/artes/client";
 
 type Result = { ok: boolean; message: string };
 
@@ -80,5 +90,52 @@ export async function marcarPublicada(entregaId: string, link: string): Promise<
     const url = z.union([z.literal(""), z.url("Cole o link completo da publicação.")]).parse(link.trim());
     await registrarPublicacao({ entrega_id: id.parse(entregaId), link: url, ...autor });
     return "Publicação registrada.";
+  });
+}
+
+// ─── avisos e acessos ─────────────────────────────────────────────────────
+
+export async function mudarAvisos(clienteId: string, ligado: boolean): Promise<Result> {
+  return run(async (autor) => {
+    await ligarAvisos({ cliente_id: id.parse(clienteId), ligado: z.boolean().parse(ligado), ...autor });
+    return ligado ? "Avisos ligados." : "Avisos desligados.";
+  });
+}
+
+export async function lembrarAgora(clienteId: string, entregaId?: string): Promise<Result> {
+  return run(async (autor) => {
+    const n = await lembrarCliente({ cliente_id: id.parse(clienteId), entrega_id: entregaId ? id.parse(entregaId) : undefined, ...autor });
+    if (n === 0) throw new ArtesError("Nenhum e-mail saiu: não há arte pendente ou o cliente já foi lembrado há pouco.");
+    return n === 1 ? "Lembrete enviado para 1 pessoa." : `Lembrete enviado para ${n} pessoas.`;
+  });
+}
+
+/** Acesso de cliente é decisão do admin, como a equipe do cockpit. */
+async function soAdmin() {
+  if ((await getSession())?.role !== "admin") throw new ArtesError("Só o Pedro mexe nos acessos dos clientes.");
+}
+
+export async function criarAcesso(input: { clienteId: string; nome: string; email: string }): Promise<Result & { link?: string }> {
+  let link: string | undefined;
+  const r = await run(async (autor) => {
+    await soAdmin();
+    const d = z
+      .object({
+        clienteId: z.string().min(1, "Escolha o cliente."),
+        nome: z.string().trim().min(2, "Escreva o nome da pessoa.").max(120),
+        email: z.string().trim().toLowerCase().pipe(z.email("Confira o e-mail.")),
+      })
+      .parse(input);
+    link = (await criarAcessoCliente({ cliente_id: d.clienteId, nome: d.nome, email: d.email, ...autor })).link;
+    return "Link pronto. Vale 7 dias e só funciona uma vez.";
+  });
+  return { ...r, link };
+}
+
+export async function desativarAcesso(email: string): Promise<Result> {
+  return run(async (autor) => {
+    await soAdmin();
+    await desativarAcessoCliente({ email: z.email().parse(email), ...autor });
+    return "Acesso desativado.";
   });
 }

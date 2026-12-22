@@ -109,3 +109,56 @@ export const enviarArte = (
 ) => call("/entregas", { body: d });
 
 export const registrarPublicacao = (d: { entrega_id: string; link: string } & Autor) => call("/publicada", { body: d });
+
+// ─── avisos por e-mail e acessos dos clientes ─────────────────────────────
+// Quem envia é o PE5 Artes, para o cliente nunca receber em dobro. O cockpit
+// mostra o que saiu e manda ligar, desligar e lembrar.
+
+const avisos = z.object({
+  email_pronto: z.boolean(),
+  remetente: texto,
+  clientes: z.array(
+    z.object({
+      id: z.string(),
+      nome: z.string(),
+      ligado: z.boolean(),
+      pessoas: z.array(z.object({ nome: z.string(), email: z.string(), ativo: z.boolean(), tem_senha: z.boolean() })),
+    })
+  ),
+  envios: z.array(
+    z.object({
+      id: z.string(),
+      cliente_id: texto,
+      pessoa: texto,
+      tipo: z.string(),
+      assunto: texto,
+      artes: z.array(z.string()).default([]),
+      situacao: z.string(),
+      erro: texto,
+      criado_em: z.string(),
+    })
+  ),
+});
+
+export type AvisosArtes = z.infer<typeof avisos>;
+
+export async function getAvisos(): Promise<AvisosArtes> {
+  const lido = avisos.safeParse(await call("/avisos"));
+  if (!lido.success) {
+    console.error("[artes] avisos fora do combinado", lido.error.issues.slice(0, 3));
+    throw new ArtesError("O PE5 Artes mudou o formato da resposta.");
+  }
+  return lido.data;
+}
+
+export const ligarAvisos = (d: { cliente_id: string; ligado: boolean } & Autor) => call("/avisos", { body: d });
+
+export async function lembrarCliente(d: { cliente_id: string; entrega_id?: string } & Autor): Promise<number> {
+  return z.object({ enviados: z.coerce.number() }).parse(await call("/avisos/lembrar", { body: d })).enviados;
+}
+
+export async function criarAcessoCliente(d: { cliente_id: string; nome: string; email: string } & Autor) {
+  return z.object({ link: z.url(), expira_em: z.string() }).parse(await call("/acessos", { body: d }));
+}
+
+export const desativarAcessoCliente = (d: { email: string } & Autor) => call("/acessos/desativar", { body: d });
