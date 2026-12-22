@@ -1,0 +1,84 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { getSession } from "@/lib/auth";
+import { ArtesError, decidir, enviarArte, registrarPublicacao, type Autor } from "@/lib/artes/client";
+
+type Result = { ok: boolean; message: string };
+
+async function run(fn: (autor: Autor) => Promise<string>): Promise<Result> {
+  try {
+    const s = await getSession();
+    if (!s) throw new Error("Não autenticado");
+    const message = await fn({ autor_nome: s.name?.trim() || s.email, autor_email: s.email });
+    revalidatePath("/entregas", "layout");
+    return { ok: true, message };
+  } catch (e) {
+    if (e instanceof ArtesError) return { ok: false, message: e.message };
+    if (e instanceof z.ZodError) return { ok: false, message: e.issues[0]?.message ?? "Confira os campos." };
+    console.error("[artes]", e);
+    return { ok: false, message: "Algo deu errado. Tente de novo." };
+  }
+}
+
+const id = z.string().min(1).max(200);
+
+export async function aprovarParaCliente(itens: { entregaId: string; versaoId: string }[]): Promise<Result> {
+  return run(async (autor) => {
+    const lista = z.array(z.object({ entregaId: id, versaoId: id })).min(1).max(60).parse(itens);
+    let feitas = 0;
+    for (const i of lista) {
+      try {
+        await decidir({ entrega_id: i.entregaId, versao_id: i.versaoId, decisao: "aprovado", comentario: "", ...autor });
+        feitas++;
+      } catch (e) {
+        const m = e instanceof ArtesError ? e.message : "Falha no envio.";
+        if (feitas === 0) throw new ArtesError(m);
+        throw new ArtesError(`${feitas} de ${lista.length} foram para o cliente. A próxima parou: ${m}`);
+      }
+    }
+    return feitas === 1 ? "Aprovada. A arte foi para o cliente." : `${feitas} artes aprovadas e enviadas ao cliente.`;
+  });
+}
+
+export async function pedirAjusteInterno(entregaId: string, versaoId: string, comentario: string): Promise<Result> {
+  return run(async (autor) => {
+    const texto = z.string().trim().min(1, "Escreva o que precisa mudar.").max(2000).parse(comentario);
+    await decidir({ entrega_id: id.parse(entregaId), versao_id: id.parse(versaoId), decisao: "ajuste", comentario: texto, ...autor });
+    return "Ajuste registrado. A arte não foi para o cliente.";
+  });
+}
+
+const nova = z.object({
+  entrega_id: id.optional(),
+  cliente_id: z.string().min(1, "Escolha o cliente."),
+  titulo: z.string().trim().min(1, "Dê um título para a arte.").max(200),
+  rede: z.string().trim().min(1, "Escolha a rede.").max(80),
+  formato: z.string().trim().min(1, "Escolha o formato.").max(80),
+  data_pub: z.iso.date("Informe a data de publicação."),
+  legenda: z.string().trim().max(5000),
+  cta: z.string().trim().max(300),
+  arquivos: z
+    .array(z.object({ url: z.url(), nome: z.string().max(300), tipo: z.string().max(100) }))
+    .min(1, "Anexe pelo menos um arquivo.")
+    .max(20, "São até 20 arquivos por arte."),
+});
+
+export async function enviarParaAprovacao(input: z.infer<typeof nova>): Promise<Result> {
+  return run(async (autor) => {
+    const d = nova.parse(input);
+    if (d.arquivos.some((a) => !new URL(a.url).hostname.endsWith(".public.blob.vercel-storage.com")))
+      throw new ArtesError("Os arquivos precisam ser enviados por aqui.");
+    await enviarArte({ ...d, ...autor });
+    return "Arte na aprovação interna. Ela só vai para o cliente depois do seu OK.";
+  });
+}
+
+export async function marcarPublicada(entregaId: string, link: string): Promise<Result> {
+  return run(async (autor) => {
+    const url = z.union([z.literal(""), z.url("Cole o link completo da publicação.")]).parse(link.trim());
+    await registrarPublicacao({ entrega_id: id.parse(entregaId), link: url, ...autor });
+    return "Publicação registrada.";
+  });
+}

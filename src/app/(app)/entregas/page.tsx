@@ -1,3 +1,6 @@
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { isArtesConfigured } from "@/lib/artes/client";
 import { Hero } from "@/components/ui/hero";
 import { Progress } from "@/components/ui/progress";
 import { Num } from "@/components/motion/num";
@@ -84,6 +87,11 @@ export default async function EntregasPage({
         }
         actions={
           <>
+            {isArtesConfigured() && (
+              <Button asChild variant="outline">
+                <Link href="/entregas/aprovacoes">Aprovações dos clientes</Link>
+              </Button>
+            )}
             <EntregasFilters
               companies={deliverableCompanies}
               selectedCompany={empresa}
