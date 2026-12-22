@@ -25,7 +25,7 @@ export interface PublishedItem {
 export function PublishedList({ items }: { items: PublishedItem[] }) {
   if (items.length === 0) {
     return (
-      <p className="text-[13.5px] text-ink-muted">
+      <p className="text-[15px] text-ink-muted">
         Nenhum link registrado ainda. Use &ldquo;Colar links&rdquo; para trazer o
         histórico de uma vez.
       </p>
@@ -51,8 +51,8 @@ export function PublishedList({ items }: { items: PublishedItem[] }) {
         return (
           <section key={m}>
             <div className="mb-2 flex items-baseline justify-between gap-3">
-              <h3 className="font-display text-[14px] font-semibold">{monthLabel(m)}</h3>
-              <p className="text-[12px] text-ink-muted">
+              <h3 className="font-display text-[15.5px] font-semibold">{monthLabel(m)}</h3>
+              <p className="text-[13.5px] text-ink-muted">
                 {list.length} {list.length === 1 ? "publicação" : "publicações"}:{" "}
                 {Object.entries(counts)
                   .map(([p, n]) => `${n} ${platformLabel(p)}`)
@@ -76,7 +76,7 @@ function Row({ item }: { item: PublishedItem }) {
   const fmt = formatLabel(item.format);
   return (
     <li className="group flex items-center gap-3 px-3.5 py-2.5">
-      <span className="w-[4.5rem] shrink-0 text-[12px] font-medium text-ink">
+      <span className="w-[4.5rem] shrink-0 text-[13.5px] font-medium text-ink">
         {platformLabel(item.platform)}
       </span>
       {item.url ? (
@@ -84,7 +84,7 @@ function Row({ item }: { item: PublishedItem }) {
           href={item.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex min-w-0 flex-1 items-center gap-1.5 text-[12.5px] text-ink-muted hover:text-coral"
+          className="flex min-w-0 flex-1 items-center gap-1.5 text-[14px] text-ink-muted hover:text-coral"
         >
           <span className="truncate">
             {item.title ?? item.url.replace(/^https?:\/\/(www\.)?/, "")}
@@ -92,14 +92,14 @@ function Row({ item }: { item: PublishedItem }) {
           <ExternalLink className="h-3 w-3 shrink-0 opacity-50" />
         </a>
       ) : (
-        <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[12.5px] text-ink-muted">
+        <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[14px] text-ink-muted">
           <span className="truncate">{item.title ?? "Publicação sem link"}</span>
-          <span className="shrink-0 text-[11px] text-ink-faint">sem link</span>
+          <span className="shrink-0 text-[12.5px] text-ink-faint">sem link</span>
         </span>
       )}
-      {fmt && <span className="hidden shrink-0 text-[11.5px] text-ink-faint sm:inline">{fmt}</span>}
+      {fmt && <span className="hidden shrink-0 text-[13px] text-ink-faint sm:inline">{fmt}</span>}
       {item.publishedAt && (
-        <span className="shrink-0 text-[11.5px] tabular-nums text-ink-faint">
+        <span className="shrink-0 text-[13px] tabular-nums text-ink-faint">
           {dateShort(item.publishedAt)}
         </span>
       )}
@@ -191,7 +191,7 @@ function EditItemDialog({ item }: { item: PublishedItem }) {
               />
             </div>
           </div>
-          {error && <p className={cn("text-[13px] text-coral")}>{error}</p>}
+          {error && <p className={cn("text-[14.5px] text-coral")}>{error}</p>}
           <Button type="submit" disabled={isPending}>
             {isPending ? "Salvando…" : "Salvar"}
           </Button>

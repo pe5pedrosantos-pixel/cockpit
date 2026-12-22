@@ -3,9 +3,13 @@ import { isAdmin } from "@/lib/auth";
 import { CheckCircle2, XCircle } from "lucide-react";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { activities, integrations, pipelineDeals } from "@/lib/db/schema";
+import { activities, integrations, leads, pipelineDeals } from "@/lib/db/schema";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Hero } from "@/components/ui/hero";
+import { IntegrationHub, type HubNode } from "@/components/integration-hub";
+import { isAiConfigured } from "@/lib/social/ai";
+import { isStorageConfigured } from "@/lib/social/storage";
 import { SyncButton } from "@/components/sync-button";
 import { isPipedriveConfigured } from "@/lib/pipedrive/client";
 
@@ -13,10 +17,11 @@ export const dynamic = "force-dynamic";
 
 export default async function IntegracoesPage() {
   if (!(await isAdmin())) redirect("/");
-  const [[pipedrive], dealRows, actRows] = await Promise.all([
+  const [[pipedrive], dealRows, actRows, siteLeads] = await Promise.all([
     db.select().from(integrations).where(eq(integrations.provider, "pipedrive")),
     db.select({ id: pipelineDeals.id }).from(pipelineDeals),
     db.select({ id: activities.id }).from(activities),
+    db.select({ id: leads.id }).from(leads).where(eq(leads.source, "site")),
   ]);
 
   const configured = isPipedriveConfigured();
@@ -34,19 +39,81 @@ export default async function IntegracoesPage() {
     { name: "CRON_SECRET", ok: hasCronSecret, required: false },
   ];
 
+  const quando = pipedrive?.lastSyncAt?.toLocaleString("pt-BR", {
+    timeZone: "America/Sao_Paulo",
+    dateStyle: "short",
+    timeStyle: "short",
+  });
+  const claude = (process.env.MCP_SECRET ?? "").length >= 24;
+  const nodes: HubNode[] = [
+    {
+      key: "pipedrive",
+      name: "Pipedrive",
+      what: "Negócios, empresas, contatos e atividades do funil da SOBE.",
+      detail: quando ? `Última atualização: ${quando}.` : "Nenhuma atualização ainda.",
+      on: connected,
+      status: connected ? "Conectado" : status === "error" ? "Com erro" : "Não conectado",
+    },
+    {
+      key: "site",
+      name: "Site",
+      what: "O formulário do site cria leads no funil Pedro Santos.",
+      detail: `${siteLeads.length} ${siteLeads.length === 1 ? "lead veio" : "leads vieram"} do site até hoje.`,
+      on: siteLeads.length > 0,
+      status: siteLeads.length > 0 ? "Recebendo leads" : "Sem leads ainda",
+    },
+    {
+      key: "claude",
+      name: "Claude",
+      what: "O agente que produz os posts, responde solicitações e registra métricas.",
+      detail: "O endereço do conector fica em Social, na aba Conexões.",
+      on: claude,
+      status: claude ? "Conectado" : "Não conectado",
+    },
+    {
+      key: "ia",
+      name: "IA nas telas",
+      what: "Ideias, legendas e análises geradas dentro da aba Social.",
+      detail: "Usa a chave da API da Anthropic, cobrada por uso.",
+      on: isAiConfigured(),
+      status: isAiConfigured() ? "Ligada" : "Desligada",
+    },
+    {
+      key: "arquivos",
+      name: "Arquivos",
+      what: "Guarda as artes, os vídeos e os PDFs dos posts.",
+      detail: "Armazenamento na Vercel.",
+      on: isStorageConfigured(),
+      status: isStorageConfigured() ? "Conectado" : "Não conectado",
+    },
+    {
+      key: "sobe",
+      name: "CRM da SOBE",
+      what: "O funil próprio da SOBE, em crm.sobe.ae.",
+      detail: "Ainda não ligado ao cockpit. Quando estiver, ele substitui o Pipedrive aqui.",
+      on: false,
+      status: "A conectar",
+    },
+  ];
+  const ligados = nodes.filter((n) => n.on).length;
+
   return (
-    <div className="flex flex-col gap-6">
-      <header>
-        <h1 className="font-display text-[24px] font-extrabold tracking-[-0.025em]">Integrações</h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          Sistemas conectados ao cockpit
-        </p>
-      </header>
+    <div className="page">
+      <Hero eyebrow="Integrações" title={`${ligados} de ${nodes.length} sistemas ligados`}>
+        <IntegrationHub
+          nodes={nodes}
+          actions={{
+            pipedrive: (
+              <SyncButton lastSyncAt={pipedrive?.lastSyncAt?.toISOString() ?? null} configured={configured} size="default" />
+            ),
+          }}
+        />
+      </Hero>
 
       <Card>
         <CardHeader className="flex-row items-center justify-between">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-navy text-sm font-bold text-white">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-navy text-sm font-bold text-on-navy">
               Pd
             </span>
             <div>
@@ -70,7 +137,7 @@ export default async function IntegracoesPage() {
         </CardHeader>
 
         <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-black/[0.025] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-ink/[0.025] p-4">
             <div className="text-sm">
               <p className="font-medium">
                 {pipedrive?.lastSyncAt
@@ -103,7 +170,7 @@ export default async function IntegracoesPage() {
           )}
 
           <div>
-            <p className="mb-2 text-[12.5px] font-semibold text-ink">
+            <p className="mb-2 text-[14px] font-semibold text-ink">
               Variáveis de ambiente
             </p>
             <div className="grid gap-2 sm:grid-cols-2">

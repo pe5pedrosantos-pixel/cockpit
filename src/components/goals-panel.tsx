@@ -41,12 +41,12 @@ export function GoalsPanel({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-baseline justify-between">
-        <h2 className="font-display text-[15px] font-semibold tracking-tight">Metas</h2>
+        <h2 className="font-display text-[17px] font-semibold tracking-tight">Metas</h2>
         <GoalFormDialog companyId={companyId} />
       </div>
 
       {goals.length === 0 ? (
-        <p className="text-[13.5px] text-ink-muted">
+        <p className="text-[15px] text-ink-muted">
           Nenhuma meta recorrente. Crie uma para acompanhar ritmo por semana ou por mês.
         </p>
       ) : (
@@ -82,8 +82,8 @@ function GoalCard({
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="truncate text-[13.5px] font-medium">{goal.title}</p>
-          <p className="text-[11.5px] text-ink-muted">
+          <p className="truncate text-[15px] font-medium">{goal.title}</p>
+          <p className="text-[13px] text-ink-muted">
             {goal.targetQty} por {goal.period === "week" ? "semana" : "mês"} no{" "}
             {platformLabel(goal.platform)}
             {goal.format ? `, só ${formatLabel(goal.format)?.toLowerCase()}` : ""}
@@ -114,7 +114,7 @@ function GoalCard({
         )}
       >
         {goal.done}
-        <span className="text-[15px] font-semibold text-ink-faint"> de {goal.targetQty}</span>
+        <span className="text-[17px] font-semibold text-ink-faint"> de {goal.targetQty}</span>
       </p>
       <Progress
         value={goal.percent}
@@ -122,14 +122,14 @@ function GoalCard({
         className="mt-2.5"
         label={`${goal.title}: ${goal.done} de ${goal.targetQty} ${periodWord}`}
       />
-      <p className="mt-1.5 text-[11.5px] text-ink-muted">
+      <p className="mt-1.5 text-[13px] text-ink-muted">
         {met
           ? `Meta batida ${periodWord}.`
           : goal.behind
             ? `Atrás do ritmo: faltam ${goal.remaining} em ${goal.daysLeft} ${goal.daysLeft === 1 ? "dia" : "dias"}.`
             : `Faltam ${goal.remaining} ${periodWord}, até ${dateShort(goal.periodEnd)}.`}
       </p>
-      <p className="mt-0.5 text-[11.5px] text-ink-faint">
+      <p className="mt-0.5 text-[13px] text-ink-faint">
         {goal.period === "week" ? "Semana passada" : "Mês passado"}: {goal.previousDone} de{" "}
         {goal.targetQty}
       </p>
@@ -224,7 +224,7 @@ function GoalFormDialog({
               </Select>
             </div>
           </div>
-          <p className="text-[12px] text-ink-muted">
+          <p className="text-[13.5px] text-ink-muted">
             A meta se repete sozinha e avança conforme você registra os links
             das publicações.
           </p>

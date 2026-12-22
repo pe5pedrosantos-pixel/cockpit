@@ -1,10 +1,8 @@
 "use client";
 
-import { useEffect, useId, useState, useTransition } from "react";
+import { useEffect, useId, useOptimistic, useRef, useState, useTransition } from "react";
 import {
   ArrowRight,
-  Building2,
-  CalendarClock,
   Check,
   Copy,
   Globe,
@@ -24,7 +22,6 @@ import {
 } from "@/lib/actions/leads";
 import {
   LEAD_INTERESTS,
-  LEAD_INTEREST_COLORS,
   LEAD_SOURCES,
   LEAD_STAGES,
   OPEN_STAGES,
@@ -34,7 +31,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Input, Label, Select, Textarea } from "@/components/ui/input";
-import { KanbanScroller } from "@/components/kanban-scroller";
+import { Board, Column } from "@/components/motion/board";
+import { festa } from "@/lib/motion";
 import { brl, dateLabel, dateShort, todayISO } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -64,40 +62,68 @@ export interface LeadCardData {
 // ─── Quadro ───────────────────────────────────────────────────────────────
 
 export function LeadsBoard({ leads }: { leads: LeadCardData[] }) {
+  const [, startTransition] = useTransition();
   const [openId, setOpenId] = useState<number | null>(null);
+  const [perder, setPerder] = useState(false);
+  const [list, moveLocal] = useOptimistic(leads, (cur, m: { id: number; stage: string }) =>
+    cur.map((l) => (l.id === m.id ? { ...l, stage: m.stage, seen: true } : l))
+  );
+  // guarda o último aberto para a ficha poder se despedir com movimento
+  const ultimo = useRef<LeadCardData | null>(null);
   const open = leads.find((l) => l.id === openId) ?? null;
+  if (open) ultimo.current = open;
+
+  const move = (id: number, stage: string) => {
+    if (stage === "perdido") {
+      // perder pede um motivo: abre a ficha já nessa pergunta
+      setPerder(true);
+      setOpenId(id);
+      return;
+    }
+    startTransition(async () => {
+      moveLocal({ id, stage });
+      await moveLead(id, stage);
+    });
+    if (stage === "fechado") {
+      setTimeout(() => festa(document.querySelector(`[data-id="${id}"]`)), 250);
+    }
+  };
 
   return (
     <>
-      <KanbanScroller stages={LEAD_STAGES.map((s) => s.label)}>
+      <p className="px-1 text-[14.5px] text-ink-muted max-[820px]:hidden">
+        Arraste um lead entre as etapas ou clique para abrir a ficha.
+      </p>
+      <Board n={LEAD_STAGES.length} minCol={148} onMove={move}>
         {LEAD_STAGES.map((stage) => {
-          const list = leads.filter((l) => l.stage === stage.key);
-          const total = list.reduce((s, l) => s + Number(l.value ?? 0), 0);
+          const da = list.filter((l) => l.stage === stage.key);
+          const total = da.reduce((s, l) => s + Number(l.value ?? 0), 0);
           return (
-            <div
-              key={stage.key}
-              className="flex w-[17rem] shrink-0 snap-start flex-col gap-2.5 rounded-xl border border-border bg-black/[0.025] p-3"
-            >
-              <div className="flex items-baseline justify-between px-1">
-                <span className="truncate text-[12.5px] font-semibold text-ink">{stage.label}</span>
-                <span className="rounded-md border border-border px-1.5 text-[11px] tabular-nums text-ink-muted">
-                  {list.length}
-                </span>
-              </div>
-              {total > 0 && (
-                <p className="-mt-1.5 px-1 text-[11px] tabular-nums text-ink-muted">{brl(total)}</p>
-              )}
-              {list.map((l) => (
-                <LeadCard key={l.id} lead={l} onOpen={() => setOpenId(l.id)} />
+            <Column key={stage.key} id={stage.key} title={stage.label} count={da.length} note={total > 0 ? brl(total) : undefined}>
+              {da.map((l) => (
+                <LeadCard
+                  key={l.id}
+                  lead={l}
+                  onOpen={() => {
+                    setPerder(false);
+                    setOpenId(l.id);
+                  }}
+                />
               ))}
-              {list.length === 0 && (
-                <p className="px-1 py-4 text-center text-xs text-ink-faint">Nenhum lead aqui.</p>
-              )}
-            </div>
+              {da.length === 0 && <p className="px-1.5 py-4 text-[14.5px] text-ink-muted">Vazio</p>}
+            </Column>
           );
         })}
-      </KanbanScroller>
-      {open && <LeadDialog lead={open} onClose={() => setOpenId(null)} />}
+      </Board>
+      {ultimo.current && (
+        <LeadDialog
+          key={`${ultimo.current.id}-${perder}`}
+          lead={open ?? ultimo.current}
+          open={!!open}
+          perguntarPerda={perder}
+          onClose={() => setOpenId(null)}
+        />
+      )}
     </>
   );
 }
@@ -107,59 +133,23 @@ function LeadCard({ lead: l, onOpen }: { lead: LeadCardData; onOpen: () => void 
   const overdue = l.nextStepDate && l.nextStepDate < today && OPEN_STAGES.includes(l.stage as never);
   const value = Number(l.value ?? 0);
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className={cn(
-        "w-full cursor-pointer rounded-lg border bg-paper p-3 text-left shadow-sm transition-shadow hover:shadow-md",
-        !l.seen ? "border-coral/40" : overdue ? "border-coral/30" : "border-border"
+    <button type="button" onClick={onOpen} className="cartao" data-id={l.id} data-arrasta>
+      {!l.seen && (
+        <span className="mb-1.5 inline-block rounded-lg bg-coral px-2 py-0.5 text-[13px] font-bold text-on-coral">Novo</span>
       )}
-    >
-      <div className="flex items-start justify-between gap-2">
-        <p className="text-sm font-medium leading-snug">{l.name}</p>
-        {!l.seen && (
-          <span className="shrink-0 rounded-full bg-coral px-1.5 py-0.5 text-[10px] font-semibold text-white">
-            novo
-          </span>
-        )}
-      </div>
-      <div className="mt-1.5 flex flex-col gap-0.5 text-[11px] text-ink-muted">
-        {l.organization && (
-          <span className="flex items-center gap-1.5">
-            <Building2 className="h-3 w-3 shrink-0" />
-            <span className="truncate">{l.organization}</span>
-          </span>
-        )}
-        <span className="flex flex-wrap items-center gap-1.5">
-          {l.interest && (
-            <span
-              className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
-                LEAD_INTEREST_COLORS[l.interest] ?? "bg-cream text-ink-muted"
-              }`}
-            >
-              {LEAD_INTERESTS[l.interest] ?? l.interest}
-            </span>
-          )}
-          <span>{LEAD_SOURCES[l.source] ?? l.source}</span>
+      <span className="t">{l.name}</span>
+      <span className="d">
+        {l.organization && <span>{l.organization}</span>}
+        <span>{l.interest ? (LEAD_INTERESTS[l.interest] ?? l.interest) : (LEAD_SOURCES[l.source] ?? l.source)}</span>
+      </span>
+      {value > 0 && <strong className="mt-1.5 block text-[17px] tracking-[-0.02em]">{brl(value)}</strong>}
+      {l.eventDate && <span className="d">Evento em {dateShort(l.eventDate)}</span>}
+      {l.nextStep && (
+        <span className={cn("d", overdue && "font-bold text-coral")}>
+          {overdue ? "Atrasado: " : ""}
+          {l.nextStep}
+          {l.nextStepDate ? `, ${dateShort(l.nextStepDate)}` : ""}
         </span>
-        {l.eventDate && (
-          <span className="flex items-center gap-1.5">
-            <CalendarClock className="h-3 w-3 shrink-0" />
-            evento em {dateShort(l.eventDate)}
-          </span>
-        )}
-      </div>
-      {(value > 0 || l.nextStep) && (
-        <div className="mt-2 border-t border-border pt-2 text-[11px]">
-          {value > 0 && <strong className="block text-sm tabular-nums">{brl(value)}</strong>}
-          {l.nextStep && (
-            <p className={cn("truncate", overdue ? "font-medium text-coral" : "text-ink-muted")}>
-              {overdue ? "Atrasado: " : ""}
-              {l.nextStep}
-              {l.nextStepDate ? `, ${dateShort(l.nextStepDate)}` : ""}
-            </p>
-          )}
-        </div>
       )}
     </button>
   );
@@ -167,21 +157,32 @@ function LeadCard({ lead: l, onOpen }: { lead: LeadCardData; onOpen: () => void 
 
 // ─── Detalhe do lead ──────────────────────────────────────────────────────
 
-function LeadDialog({ lead, onClose }: { lead: LeadCardData; onClose: () => void }) {
+function LeadDialog({
+  lead,
+  open,
+  perguntarPerda,
+  onClose,
+}: {
+  lead: LeadCardData;
+  open: boolean;
+  perguntarPerda: boolean;
+  onClose: () => void;
+}) {
   const [notes, setNotes] = useState<{ id: number; content: string; createdAt: Date }[] | null>(null);
   const [note, setNote] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [lostReason, setLostReason] = useState("");
-  const [askLost, setAskLost] = useState(false);
+  const [askLost, setAskLost] = useState(perguntarPerda);
   const [isPending, startTransition] = useTransition();
 
   const loadNotes = () => getLeadNotes(lead.id).then(setNotes).catch(() => setNotes([]));
 
   useEffect(() => {
+    if (!open) return;
     loadNotes();
     if (!lead.seen) markLeadSeen(lead.id).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lead.id]);
+  }, [lead.id, open]);
 
   const move = (stage: string, reason?: string) =>
     startTransition(async () => {
@@ -196,9 +197,9 @@ function LeadDialog({ lead, onClose }: { lead: LeadCardData; onClose: () => void
   const next = OPEN_STAGES.includes(lead.stage as never) ? LEAD_STAGES[idx + 1] : null;
 
   return (
-    <Dialog open onOpenChange={(v) => !v && onClose()}>
-      <DialogContent title={lead.name} className="max-w-2xl">
-        <p className="-mt-3 mb-4 text-[12.5px] text-ink-muted">
+    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent title={lead.name} side>
+        <p className="-mt-3 mb-4 text-[14px] text-ink-muted">
           {[lead.organization, lead.role, stageLabel(lead.stage)].filter(Boolean).join(", ")}
           {lead.source === "site" && `. Veio do site em ${dateLabel(lead.createdAt)}`}
         </p>
@@ -234,10 +235,8 @@ function LeadDialog({ lead, onClose }: { lead: LeadCardData; onClose: () => void
               disabled={isPending}
               onClick={() => (s.key === "perdido" ? setAskLost(true) : move(s.key))}
               className={cn(
-                "cursor-pointer rounded-md border px-2 py-1 text-[11.5px] transition-colors",
-                s.key === lead.stage
-                  ? "border-navy bg-navy text-white"
-                  : "border-border text-ink-muted hover:border-ink-muted hover:text-ink"
+                "min-h-10 cursor-pointer rounded-[13px] px-3.5 text-[14.5px] font-semibold transition-colors",
+                s.key === lead.stage ? "bg-area text-[var(--ct)]" : "bg-soft text-ink hover:bg-ink/10"
               )}
             >
               {s.label}
@@ -250,7 +249,7 @@ function LeadDialog({ lead, onClose }: { lead: LeadCardData; onClose: () => void
               value={lostReason}
               onChange={(e) => setLostReason(e.target.value)}
               placeholder="Motivo da perda (opcional)"
-              className="h-8 text-[13px]"
+              
             />
             <Button size="sm" type="button" onClick={() => move("perdido", lostReason)}>
               Marcar como perdido
@@ -258,11 +257,11 @@ function LeadDialog({ lead, onClose }: { lead: LeadCardData; onClose: () => void
           </div>
         )}
         {lead.stage === "perdido" && lead.lostReason && (
-          <p className="-mt-3 mb-5 text-[12.5px] text-ink-muted">Motivo da perda: {lead.lostReason}</p>
+          <p className="-mt-3 mb-5 text-[14px] text-ink-muted">Motivo da perda: {lead.lostReason}</p>
         )}
 
         {lead.message && (
-          <div className="mb-5 rounded-lg bg-black/[0.03] px-3 py-2.5 text-[13px] whitespace-pre-line">
+          <div className="mb-5 rounded-lg bg-ink/[0.03] px-3 py-2.5 text-[14.5px] whitespace-pre-line">
             {lead.message}
           </div>
         )}
@@ -279,18 +278,18 @@ function LeadDialog({ lead, onClose }: { lead: LeadCardData; onClose: () => void
           pending={isPending}
         />
         {msg && (
-          <p className={cn("mt-2 text-[12.5px]", msg.ok ? "text-money" : "text-coral")}>{msg.text}</p>
+          <p className={cn("mt-2 text-[14px]", msg.ok ? "text-money" : "text-coral")}>{msg.text}</p>
         )}
 
         {/* notas */}
         <section className="mt-6 flex flex-col gap-2">
-          <h3 className="text-[13px] font-semibold">Histórico</h3>
+          <h3 className="text-[14.5px] font-semibold">Histórico</h3>
           <div className="flex gap-2">
             <Input
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Registrar conversa, próximo passo…"
-              className="h-9 text-[13px]"
+              
             />
             <Button
               size="sm"
@@ -308,14 +307,14 @@ function LeadDialog({ lead, onClose }: { lead: LeadCardData; onClose: () => void
             </Button>
           </div>
           {notes === null ? (
-            <p className="text-[12.5px] text-ink-muted">Carregando…</p>
+            <p className="text-[14px] text-ink-muted">Carregando…</p>
           ) : notes.length === 0 ? (
-            <p className="text-[12.5px] text-ink-faint">Nada registrado ainda.</p>
+            <p className="text-[14px] text-ink-faint">Nada registrado ainda.</p>
           ) : (
             <ul className="flex flex-col gap-1.5">
               {notes.map((n) => (
-                <li key={n.id} className="rounded-md border border-border px-3 py-2 text-[12.5px]">
-                  <span className="mr-2 text-[11px] tabular-nums text-ink-faint">
+                <li key={n.id} className="rounded-xl bg-soft px-3.5 py-2.5 text-[14px]">
+                  <span className="mr-2 text-[12.5px] tabular-nums text-ink-faint">
                     {new Date(n.createdAt).toLocaleString("pt-BR", {
                       timeZone: "America/Sao_Paulo",
                       dateStyle: "short",
@@ -330,7 +329,7 @@ function LeadDialog({ lead, onClose }: { lead: LeadCardData; onClose: () => void
         </section>
 
         {(lead.utmSource || lead.utmCampaign || lead.pageUrl) && (
-          <p className="mt-4 text-[11px] text-ink-faint">
+          <p className="mt-4 text-[12.5px] text-ink-faint">
             Origem: {[lead.utmSource, lead.utmCampaign, lead.pageUrl].filter(Boolean).join(", ")}
           </p>
         )}
@@ -344,7 +343,7 @@ function LeadDialog({ lead, onClose }: { lead: LeadCardData; onClose: () => void
                 onClose();
               });
           }}
-          className="mt-5 inline-flex cursor-pointer items-center gap-1 text-[12px] text-ink-faint hover:text-coral"
+          className="mt-5 inline-flex cursor-pointer items-center gap-1 text-[13.5px] text-ink-faint hover:text-coral"
         >
           <Trash2 className="h-3 w-3" /> Remover lead
         </button>
@@ -456,7 +455,7 @@ export function NewLeadDialog() {
             })
           }
         />
-        {msg && <p className="mt-2 text-[12.5px] text-coral">{msg}</p>}
+        {msg && <p className="mt-2 text-[14px] text-coral">{msg}</p>}
       </DialogContent>
     </Dialog>
   );
@@ -508,11 +507,11 @@ Desabilite o botão enquanto envia.`;
         description="Cada envio do formulário vira um lead em Novo lead, com aviso no Dashboard."
         className="max-w-2xl"
       >
-        <div className="flex flex-col gap-4 text-[13px]">
+        <div className="flex flex-col gap-4 text-[14.5px]">
           <div>
             <p className="mb-1.5 font-medium">Endereço que recebe os leads</p>
             <div className="flex gap-2">
-              <code className="flex-1 truncate rounded-md border border-border bg-black/[0.03] px-3 py-2 text-[12px]">
+              <code className="flex-1 truncate rounded-md border border-border bg-ink/[0.03] px-3 py-2 text-[13.5px]">
                 {endpoint}
               </code>
               <Button size="sm" variant="outline" type="button" onClick={() => copy(endpoint, "url")}>
@@ -535,7 +534,7 @@ Desabilite o botão enquanto envia.`;
                 )}
               </Button>
             </div>
-            <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-md border border-border bg-black/[0.03] px-3 py-2 text-[11.5px] leading-relaxed">
+            <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-md border border-border bg-ink/[0.03] px-3 py-2 text-[13px] leading-relaxed">
               {prompt}
             </pre>
           </div>

@@ -13,13 +13,13 @@ export function AlertsPanel({
   emptyMessage?: string;
 }) {
   if (alerts.length === 0) {
-    return <p className="text-[13.5px] text-ink-muted">{emptyMessage}</p>;
+    return <p className="text-[15px] text-ink-muted">{emptyMessage}</p>;
   }
 
   return (
     <ul className="flex flex-col gap-2">
       {alerts.map((a, i) => (
-        <li key={i} className="flex gap-2.5 text-[13.5px] leading-snug">
+        <li key={i} className="flex gap-2.5 text-[15px] leading-snug">
           <span
             className={cn(
               "mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full",

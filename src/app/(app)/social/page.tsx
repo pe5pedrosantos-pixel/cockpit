@@ -17,6 +17,10 @@ import { isStorageConfigured } from "@/lib/social/storage";
 import { addDays } from "@/lib/social/constants";
 import { currentMonthRef, daysInMonth, todayISO } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { Hero } from "@/components/ui/hero";
+import { Num } from "@/components/motion/num";
+import { Seg } from "@/components/motion/seg";
+import { ApprovalDeck } from "@/components/social/approval-deck";
 import { SocialCalendar } from "@/components/social/social-calendar";
 import { ApprovalQueue } from "@/components/social/approval-queue";
 import { NewRequestDialog, RequestsBoard } from "@/components/social/requests-board";
@@ -98,26 +102,13 @@ export default async function SocialPage({
   searchParams: Promise<{ aba?: string; mes?: string }>;
 }) {
   const { aba, mes } = await searchParams;
-  const tab: Tab = TABS.some((t) => t.key === aba) ? (aba as Tab) : "calendario";
   const monthRef = mes && /^\d{4}-\d{2}$/.test(mes) ? mes : currentMonthRef();
   const today = todayISO();
 
-  const header = (action?: React.ReactNode) => (
-    <header className="flex flex-wrap items-start justify-between gap-3">
-      <div>
-        <h1 className="font-display text-[24px] font-extrabold tracking-[-0.025em]">Social Media</h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          Marca Pedro Santos no Instagram e no LinkedIn. Você planeja e aprova aqui; o Claude produz, agenda e mede.
-        </p>
-      </div>
-      {action}
-    </header>
-  );
-
   if (!(await isSocialReady())) {
     return (
-      <div className="flex flex-col gap-6">
-        {header()}
+      <div className="page">
+        <Hero eyebrow="Marca Pedro Santos" title="Social Media" detail="Você planeja e aprova aqui; o Claude produz, agenda e mede." />
         <SetupCard />
       </div>
     );
@@ -180,6 +171,12 @@ export default async function SocialPage({
   const forPedro = openReq.filter((r) => r.direction === "para_pedro").length;
   const forClaude = openReq.filter((r) => r.direction === "para_claude").length;
   const waiting = queue.filter((p) => p.status === "aguardando_ok");
+  // com post esperando o OK, a tela já abre na aprovação
+  const tab: Tab = TABS.some((t) => t.key === aba) ? (aba as Tab) : waiting.length > 0 ? "fila" : "calendario";
+  const proximo = posts
+    .filter((p) => p.date >= today && p.status !== "cancelado")
+    .sort((x, y) => x.date.localeCompare(y.date))[0];
+  const naSemana = posts.filter((p) => p.date >= today && p.date <= addDays(today, 6) && p.status !== "cancelado").length;
 
   const lineData = lines.map((l) => ({
     id: l.id,
@@ -218,15 +215,42 @@ export default async function SocialPage({
     return null;
   };
 
+  const pedir =
+    tab !== "solicitacoes" ? (
+      <NewRequestDialog posts={postData.filter((p) => p.date >= today)} label="Pedir ao Claude" />
+    ) : null;
+
   return (
-    <div className="flex flex-col gap-6">
-      {header(
-        tab !== "solicitacoes" ? (
-          <NewRequestDialog posts={postData.filter((p) => p.date >= today)} label="Pedir ao Claude" />
-        ) : undefined
+    <div className="page">
+      {tab === "fila" ? (
+        <ApprovalDeck
+          waiting={waiting.map(toPostData)}
+          lines={lineData}
+          aiEnabled={aiEnabled}
+          storageEnabled={storageEnabled}
+          eyebrow="Marca Pedro Santos"
+          actions={pedir}
+        />
+      ) : (
+        <Hero
+          eyebrow="Marca Pedro Santos, no Instagram e no LinkedIn"
+          title={
+            <>
+              <Num value={naSemana} /> {naSemana === 1 ? "post" : "posts"} nos próximos 7 dias
+            </>
+          }
+          detail={
+            waiting.length > 0
+              ? `${waiting.length} ${waiting.length === 1 ? "espera" : "esperam"} o seu OK.`
+              : proximo
+                ? `Próximo: ${proximo.title}, dia ${proximo.date.slice(8, 10)}/${proximo.date.slice(5, 7)}.`
+                : undefined
+          }
+          actions={pedir}
+        />
       )}
 
-      <nav className="-mx-1 flex gap-5 overflow-x-auto border-b border-border px-1" aria-label="Seções da social media">
+      <Seg label="Seções da social media" className="self-start">
         {TABS.map((t) => {
           const b = badge(t.key);
           const active = t.key === tab;
@@ -236,26 +260,17 @@ export default async function SocialPage({
               prefetch={false}
               href={`/social?aba=${t.key}${t.key === "calendario" && mes ? `&mes=${monthRef}` : ""}`}
               aria-current={active ? "page" : undefined}
-              className={cn(
-                "-mb-px inline-flex shrink-0 items-center gap-1.5 border-b-2 pb-2 text-[13.5px] transition-colors",
-                active ? "border-coral font-semibold text-ink" : "border-transparent text-ink-muted hover:text-ink"
-              )}
             >
               {t.label}
               {b && (
-                <span
-                  className={cn(
-                    "rounded-full px-1.5 text-[10.5px] font-semibold tabular-nums",
-                    b.attention ? "bg-coral text-white" : "bg-black/[0.07] text-ink-muted"
-                  )}
-                >
+                <span className={cn("conta", b.attention && "bg-coral text-on-coral")}>
                   {b.n}
                 </span>
               )}
             </Link>
           );
         })}
-      </nav>
+      </Seg>
 
       {tab === "calendario" && (
         <SocialCalendar

@@ -153,12 +153,12 @@ export function LinkImportDialog({
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder={"https://www.instagram.com/p/…\nhttps://www.linkedin.com/posts/…"}
-              className="min-h-[140px] font-mono text-[12px]"
+              className="min-h-[140px] font-mono text-[13.5px]"
             />
           </div>
 
           {links.length > 0 && (
-            <div className="rounded-md bg-black/[0.03] px-3 py-2.5 text-[12.5px]">
+            <div className="rounded-md bg-ink/[0.03] px-3 py-2.5 text-[14px]">
               <p className="text-ink">
                 {valid.length} {valid.length === 1 ? "link reconhecido" : "links reconhecidos"}
                 {Object.keys(byPlatform).length > 0 && (
@@ -180,7 +180,7 @@ export function LinkImportDialog({
                 {links.slice(0, 50).map((l, i) => (
                   <li
                     key={i}
-                    className={cn("flex items-center gap-2 text-[11.5px]", !l.valid && "text-ink-faint line-through")}
+                    className={cn("flex items-center gap-2 text-[13px]", !l.valid && "text-ink-faint line-through")}
                   >
                     <span className="w-16 shrink-0 text-ink-muted">{platformLabel(l.platform)}</span>
                     <span className="truncate">{l.url}</span>
@@ -194,7 +194,7 @@ export function LinkImportDialog({
           )}
 
           {target === "auto" && valid.length > 0 && monthDeliverables.length > 0 && (
-            <p className="text-[12px] text-ink-muted">
+            <p className="text-[13.5px] text-ink-muted">
               Já existem entregas em {monthLabel(month).toLowerCase()}. Se esses links
               documentam uma delas, escolha-a em &ldquo;Anexar a&rdquo; para não contar em dobro.
             </p>
@@ -203,7 +203,7 @@ export function LinkImportDialog({
           {result && (
             <p
               className={cn(
-                "rounded-md px-3 py-2 text-[13px]",
+                "rounded-md px-3 py-2 text-[14.5px]",
                 result.ok ? "bg-money/10 text-money" : "bg-attention-bg text-coral"
               )}
             >

@@ -61,7 +61,7 @@ function WonDealItem({ deal }: { deal: WonDealRow }) {
     <div className="flex items-center gap-3 py-2.5">
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium">{deal.title}</p>
-        <p className="truncate text-[11.5px] text-ink-muted">
+        <p className="truncate text-[13px] text-ink-muted">
           {deal.orgName ?? "Sem empresa"}
           {deal.wonAt && `, fechado em ${dateShort(deal.wonAt)}`}
         </p>
@@ -70,7 +70,7 @@ function WonDealItem({ deal }: { deal: WonDealRow }) {
       <div className="text-right">
         <p className="text-sm font-semibold tabular-nums">{brl(deal.value)}</p>
         {deal.isRecurring && !editing && deal.monthly > 0 && (
-          <p className="text-[11px] text-ink-muted tabular-nums">
+          <p className="text-[12.5px] text-ink-muted tabular-nums">
             {brl(deal.monthly)}/mês
           </p>
         )}
@@ -106,7 +106,7 @@ function WonDealItem({ deal }: { deal: WonDealRow }) {
             "shrink-0 rounded-md p-1.5 transition-colors cursor-pointer",
             deal.isRecurring
               ? "bg-attention-bg text-coral"
-              : "text-ink-faint hover:bg-black/[0.04] hover:text-ink-muted"
+              : "text-ink-faint hover:bg-ink/[0.04] hover:text-ink-muted"
           )}
           aria-label="Alternar receita recorrente"
         >

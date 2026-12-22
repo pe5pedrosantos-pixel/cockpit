@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { CalendarPlus, Check, NotebookPen } from "lucide-react";
+import { CalendarPlus, NotebookPen } from "lucide-react";
 import {
   addNoteAction,
   createActivityAction,
@@ -9,6 +9,7 @@ import {
   setActivityDoneAction,
 } from "@/lib/actions/pipedrive";
 import { activityWhen, type ActivityRowData } from "@/lib/activities";
+import { Check } from "@/components/motion/check";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Input, Label, Select, Textarea } from "@/components/ui/input";
@@ -66,7 +67,7 @@ export function CrmActivityList({
   onChanged?: () => void;
 }) {
   if (activities.length === 0) {
-    return <p className="text-[13px] text-ink-muted">Nenhuma atividade.</p>;
+    return <p className="text-[14.5px] text-ink-muted">Nenhuma atividade.</p>;
   }
   return (
     <div className="flex flex-col gap-2">
@@ -111,27 +112,20 @@ function CrmActivityRow({
   return (
     <div
       className={cn(
-        "flex items-start gap-3 rounded-lg border border-border bg-paper px-3 py-2.5",
-        done && "opacity-60"
+        "flex items-start gap-3 rounded-[15px] bg-soft px-3.5 py-3"
       )}
     >
-      <button
-        type="button"
+      <Check
+        on={done}
         disabled={isPending}
         onClick={toggle}
         aria-label={done ? "Reabrir atividade" : "Concluir atividade"}
-        className={cn(
-          "mt-0.5 flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-md border transition-colors",
-          done
-            ? "border-money bg-money text-white"
-            : "border-border-strong bg-paper hover:border-coral"
-        )}
-      >
-        {done && <Check className="h-3.5 w-3.5" />}
-      </button>
+      />
       <div className="min-w-0 flex-1">
-        <p className={cn("text-sm font-medium", done && "line-through")}>{a.subject}</p>
-        <p className="mt-0.5 flex flex-wrap gap-x-2 text-[11.5px] text-ink-muted">
+        <p>
+          <span className="risca font-semibold leading-snug" data-on={done ? "1" : undefined}>{a.subject}</span>
+        </p>
+        <p className="mt-0.5 flex flex-wrap gap-x-2 text-[13px] text-ink-muted">
           {a.day && (
             <span className={cn(a.overdue && !done && "font-semibold text-coral")}>
               {activityWhen(a.day, a.time, today)}
@@ -141,11 +135,11 @@ function CrmActivityRow({
           {context && <span className="truncate">{context}</span>}
         </p>
         {a.note && (
-          <p className="mt-1 line-clamp-2 text-[12px] text-ink-muted">
+          <p className="mt-1 line-clamp-2 text-[13.5px] text-ink-muted">
             {a.note.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").trim()}
           </p>
         )}
-        {error && <p className="mt-1 text-[12px] text-coral">{error}</p>}
+        {error && <p className="mt-1 text-[13.5px] text-coral">{error}</p>}
       </div>
     </div>
   );
@@ -238,7 +232,7 @@ export function ActivityFormDialog({
             <Textarea id="act-note" name="note" rows={3} />
           </div>
           {message && (
-            <p className={cn("text-[13px]", message.ok ? "text-money" : "text-coral")}>{message.text}</p>
+            <p className={cn("text-[14.5px]", message.ok ? "text-money" : "text-coral")}>{message.text}</p>
           )}
           <Button type="submit" disabled={isPending}>
             {isPending ? "Criando no Pipedrive…" : "Criar atividade"}
@@ -285,7 +279,7 @@ export function NoteFormDialog({ target, trigger }: { target: Target; trigger?: 
         >
           <Textarea name="content" rows={6} required placeholder="O que foi conversado, próximos passos…" autoFocus />
           {message && (
-            <p className={cn("text-[13px]", message.ok ? "text-money" : "text-coral")}>{message.text}</p>
+            <p className={cn("text-[14.5px]", message.ok ? "text-money" : "text-coral")}>{message.text}</p>
           )}
           <Button type="submit" disabled={isPending}>
             {isPending ? "Salvando no Pipedrive…" : "Salvar nota"}

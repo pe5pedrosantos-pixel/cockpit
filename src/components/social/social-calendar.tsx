@@ -95,7 +95,7 @@ export function SocialCalendar({
                   d === today ? "border-navy" : "border-border"
                 )}
               >
-                <p className="text-[11px] font-medium text-ink-muted">
+                <p className="text-[12.5px] font-medium text-ink-muted">
                   {WEEKDAYS_SHORT[wd]} {d.slice(8, 10)}/{d.slice(5, 7)}
                 </p>
                 {dayPosts.map((p) => (
@@ -103,15 +103,15 @@ export function SocialCalendar({
                     key={p.id}
                     type="button"
                     onClick={() => setOpen({ id: p.id, date: p.date })}
-                    className="flex cursor-pointer flex-col gap-1 rounded-md border border-border p-1.5 text-left hover:bg-black/[0.03]"
+                    className="flex cursor-pointer flex-col gap-1 rounded-md border border-border p-1.5 text-left hover:bg-ink/[0.03]"
                   >
                     <span className="flex items-center gap-1.5">
                       <LineDot line={lineOf(p.lineSlug)} />
                       <BgSwatch value={p.background} />
-                      {p.extra && <span className="text-[10px] text-ink-faint">extra</span>}
+                      {p.extra && <span className="text-[11.5px] text-ink-faint">extra</span>}
                     </span>
                     {p.media.length > 0 && <MediaThumb media={p.media} className="h-20 w-full" />}
-                    <span className="line-clamp-2 text-[12px] font-medium leading-snug">{p.title}</span>
+                    <span className="line-clamp-2 text-[13.5px] font-medium leading-snug">{p.title}</span>
                     <PostStatusBadge status={p.status} className="self-start" />
                   </button>
                 ))}
@@ -119,7 +119,7 @@ export function SocialCalendar({
                   <button
                     type="button"
                     onClick={() => setOpen({ id: null, date: d })}
-                    className="flex flex-1 cursor-pointer flex-col items-start justify-center gap-1 rounded-md border border-dashed border-border-strong p-1.5 text-left text-[11.5px] text-ink-muted hover:bg-black/[0.03]"
+                    className="flex flex-1 cursor-pointer flex-col items-start justify-center gap-1 rounded-md border border-dashed border-border-strong p-1.5 text-left text-[13px] text-ink-muted hover:bg-ink/[0.03]"
                   >
                     <span className="flex items-center gap-1 font-medium text-ink">
                       <Plus className="h-3 w-3" /> Sem post
@@ -164,7 +164,7 @@ export function SocialCalendar({
                   )}
                   style={bg ? { backgroundColor: bg.hex } : undefined}
                 />
-                <span className="text-[10.5px] tabular-nums text-ink-muted">{d.slice(8, 10)}</span>
+                <span className="text-[12px] tabular-nums text-ink-muted">{d.slice(8, 10)}</span>
               </div>
             );
           })}
@@ -174,19 +174,19 @@ export function SocialCalendar({
       {/* mês */}
       <section>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-[14px] font-semibold tracking-tight">Calendário do mês</h2>
+          <h2 className="font-display text-[15.5px] font-semibold tracking-tight">Calendário do mês</h2>
           <div className="flex items-center gap-2">
             <Link
               href={`/social?aba=calendario&mes=${shiftMonth(monthRef, -1)}`}
-              className="rounded-lg border border-border bg-paper p-1.5 hover:bg-black/[0.04]"
+              className="rounded-lg border border-border bg-paper p-1.5 hover:bg-ink/[0.04]"
               aria-label="Mês anterior"
             >
               <ChevronLeft className="h-4 w-4" />
             </Link>
-            <span className="min-w-32 text-center text-[13px] font-semibold">{monthLabel(monthRef)}</span>
+            <span className="min-w-32 text-center text-[14.5px] font-semibold">{monthLabel(monthRef)}</span>
             <Link
               href={`/social?aba=calendario&mes=${shiftMonth(monthRef, 1)}`}
-              className="rounded-lg border border-border bg-paper p-1.5 hover:bg-black/[0.04]"
+              className="rounded-lg border border-border bg-paper p-1.5 hover:bg-ink/[0.04]"
               aria-label="Próximo mês"
             >
               <ChevronRight className="h-4 w-4" />
@@ -200,7 +200,7 @@ export function SocialCalendar({
           <CardContent className="p-2 md:p-3">
             <div className="grid grid-cols-7 gap-1">
               {WEEKDAYS_SHORT.map((d) => (
-                <div key={d} className="px-1 py-1.5 text-center text-[11px] font-medium text-ink-faint">
+                <div key={d} className="px-1 py-1.5 text-center text-[12.5px] font-medium text-ink-faint">
                   {d}
                 </div>
               ))}
@@ -221,9 +221,9 @@ export function SocialCalendar({
                         <div className="flex items-center justify-between">
                           <span
                             className={cn(
-                              "text-[11px] font-medium tabular-nums",
+                              "text-[12.5px] font-medium tabular-nums",
                               isToday
-                                ? "flex h-5 w-5 items-center justify-center rounded-full bg-navy text-white"
+                                ? "flex h-5 w-5 items-center justify-center rounded-full bg-navy text-on-navy"
                                 : "text-ink-muted"
                             )}
                           >
@@ -232,7 +232,7 @@ export function SocialCalendar({
                           <button
                             type="button"
                             onClick={() => setOpen({ id: null, date })}
-                            className="rounded p-0.5 text-ink-faint opacity-0 hover:bg-black/[0.05] hover:text-ink focus:opacity-100 group-hover:opacity-100"
+                            className="rounded p-0.5 text-ink-faint opacity-0 hover:bg-ink/[0.05] hover:text-ink focus:opacity-100 group-hover:opacity-100"
                             aria-label={`Novo post em ${date.slice(8, 10)}/${date.slice(5, 7)}`}
                           >
                             <Plus className="h-3.5 w-3.5" />
@@ -249,7 +249,7 @@ export function SocialCalendar({
                                 onClick={() => setOpen({ id: p.id, date: p.date })}
                                 title={`${p.title} · ${line?.name ?? "sem linha"}`}
                                 className={cn(
-                                  "flex cursor-pointer items-start gap-1 rounded border-l-[3px] bg-black/[0.035] px-1 py-0.5 text-left text-[10.5px] leading-tight hover:bg-black/[0.07]",
+                                  "flex cursor-pointer items-start gap-1 rounded border-l-[3px] bg-ink/[0.035] px-1 py-0.5 text-left text-[12px] leading-tight hover:bg-ink/[0.07]",
                                   p.status === "aguardando_ok" && "bg-attention-bg",
                                   p.status === "cancelado" && "opacity-40 line-through"
                                 )}
@@ -262,7 +262,7 @@ export function SocialCalendar({
                             );
                           })}
                           {conflicts.includes(date) && (
-                            <span className="flex items-center gap-1 px-1 text-[10px] font-medium text-coral">
+                            <span className="flex items-center gap-1 px-1 text-[11.5px] font-medium text-coral">
                               <AlertTriangle className="h-3 w-3" /> fundo repetido
                             </span>
                           )}
@@ -275,7 +275,7 @@ export function SocialCalendar({
             </div>
           </CardContent>
         </Card>
-        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px] text-ink-muted">
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-ink-muted">
           {lines
             .filter((l) => l.active)
             .map((l) => (

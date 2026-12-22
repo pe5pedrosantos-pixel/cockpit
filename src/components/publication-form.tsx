@@ -105,14 +105,14 @@ export function PublicationFormDialog({
             <Label htmlFor="pub-url">Link (opcional)</Label>
             <Input id="pub-url" name="url" type="url" placeholder="https://" />
           </div>
-          <p className="text-[12px] text-ink-muted">
+          <p className="text-[13.5px] text-ink-muted">
             Vai para {monthLabel(date.slice(0, 7) || defaultMonth)}. Publicou a mesma
             peça em outra rede? Registre uma vez para cada uma.
           </p>
           {result && (
             <p
               className={cn(
-                "rounded-md px-3 py-2 text-[13px]",
+                "rounded-md px-3 py-2 text-[14.5px]",
                 result.ok ? "bg-money/10 text-money" : "bg-attention-bg text-coral"
               )}
             >

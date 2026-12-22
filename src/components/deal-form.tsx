@@ -42,7 +42,7 @@ export function DealFormDialog({ stages }: { stages: StageOption[] }) {
       </DialogTrigger>
       <DialogContent title="Novo negócio no Pipedrive">
         <form action={onSubmit} className="flex flex-col gap-4">
-          <p className="-mt-1 rounded-lg bg-black/[0.03] px-3 py-2 text-xs text-ink-muted">
+          <p className="-mt-1 rounded-lg bg-ink/[0.03] px-3 py-2 text-xs text-ink-muted">
             O negócio é criado direto no Pipedrive e sincronizado aqui em
             seguida — o CRM continua sendo a fonte única de verdade.
           </p>

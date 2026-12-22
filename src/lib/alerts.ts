@@ -6,6 +6,8 @@ export type AlertLevel = "critical" | "warning" | "ok";
 export interface Alert {
   level: AlertLevel;
   message: string;
+  /** tela onde se resolve */
+  href?: string;
   companySlug?: string;
 }
 
@@ -114,6 +116,7 @@ export function buildAlerts(
       alerts.push({
         level: "critical",
         companySlug: s.company.slug,
+        href: `/empresas/${s.company.slug}`,
         message: `${name} possui ${s.overdueCount} ${
           s.overdueCount === 1 ? "entrega atrasada" : "entregas atrasadas"
         }.`,
@@ -127,7 +130,7 @@ export function buildAlerts(
           : `em ${s.daysLeft} dias`;
       const ritmo =
         s.paceNeeded !== null && s.paceNeeded >= 1
-          ? ` — cerca de ${
+          ? `, cerca de ${
               s.paceNeeded % 1 === 0
                 ? s.paceNeeded
                 : s.paceNeeded.toLocaleString("pt-BR", {
@@ -138,6 +141,7 @@ export function buildAlerts(
       alerts.push({
         level: s.level === "critical" ? "critical" : "warning",
         companySlug: s.company.slug,
+        href: `/empresas/${s.company.slug}`,
         message: `${name}: faltam ${s.remaining} de ${s.totalPlanned} entregas ${prazo}${ritmo}.`,
       });
     }
@@ -146,12 +150,14 @@ export function buildAlerts(
       alerts.push({
         level: "ok",
         companySlug: s.company.slug,
+        href: `/empresas/${s.company.slug}`,
         message: `${name} está com 100% das entregas do mês concluídas.`,
       });
     } else if (s.percent >= 75 && s.level === "ok") {
       alerts.push({
         level: "ok",
         companySlug: s.company.slug,
+        href: `/empresas/${s.company.slug}`,
         message: `${name} está com ${s.percent}% das entregas do mês concluídas — dentro do planejado.`,
       });
     }
@@ -160,6 +166,7 @@ export function buildAlerts(
   if (overdueTasks.length > 0) {
     alerts.push({
       level: "critical",
+      href: "/tarefas",
       message: `${overdueTasks.length} ${
         overdueTasks.length === 1 ? "tarefa está atrasada" : "tarefas estão atrasadas"
       }.`,
@@ -170,6 +177,7 @@ export function buildAlerts(
     if (commercial.overdueActivities > 0) {
       alerts.push({
         level: "critical",
+        href: "/clientes",
         message: `${commercial.overdueActivities} ${
           commercial.overdueActivities === 1
             ? "atividade comercial está atrasada"
@@ -180,11 +188,12 @@ export function buildAlerts(
     if (commercial.noFollowUp > 0) {
       alerts.push({
         level: "warning",
+        href: "/funil",
         message: `${commercial.noFollowUp} ${
           commercial.noFollowUp === 1
             ? "negócio aberto está"
             : "negócios abertos estão"
-        } sem próxima atividade agendada — risco de esfriar.`,
+        } sem próxima atividade agendada e pode esfriar.`,
       });
     }
   }

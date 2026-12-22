@@ -1,10 +1,12 @@
 import { redirect } from "next/navigation";
 import { isAdmin } from "@/lib/auth";
 import Link from "next/link";
-import { asc, eq } from "drizzle-orm";
+import { asc } from "drizzle-orm";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { db } from "@/lib/db";
 import { financeEntries } from "@/lib/db/schema";
+import { FinanceHero } from "@/components/finance-hero";
+import { Num } from "@/components/motion/num";
 import { Stat } from "@/components/ui/card";
 import {
   BalanceCalculator,
@@ -105,65 +107,52 @@ export default async function ErpPage({
   }
   const balances = monthBalances(all, calcMonths);
 
-  return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="font-display text-[24px] font-extrabold tracking-[-0.025em]">ERP</h1>
-          <p className="mt-1 text-sm text-ink-muted">
-            Entradas e contas fixas da PJ e da PF, e quanto sobra em cada mês.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <EntryDialog direction="saida" names={billNames} defaultMonth={month} />
-          <EntryDialog direction="entrada" names={payers} defaultMonth={month} />
-        </div>
-      </header>
+  // a curva começa no mês aberto, se ele estiver fora do horizonte
+  const naCurva = calcMonths.includes(month) ? balances : [...monthBalances(all, [month]), ...balances].sort((x, y) => x.monthRef.localeCompare(y.monthRef));
 
-      <div className="flex items-center gap-1">
-        <Link
-          prefetch={false}
-          href={`/erp?mes=${prev}`}
-          className="rounded-md p-1.5 text-ink-muted hover:bg-black/[0.05] hover:text-ink"
-          aria-label="Mês anterior"
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </Link>
-        <h2 className="min-w-[150px] text-center font-display text-[16px] font-semibold text-ink">
-          {monthLabel(month)}
-        </h2>
-        <Link
-          prefetch={false}
-          href={`/erp?mes=${next}`}
-          className="rounded-md p-1.5 text-ink-muted hover:bg-black/[0.05] hover:text-ink"
-          aria-label="Próximo mês"
-        >
-          <ChevronRight className="h-4 w-4" />
-        </Link>
-        {month !== current && (
-          <Link
-            prefetch={false}
-            href="/erp"
-            className="ml-2 text-[12.5px] text-ink-muted underline-offset-2 hover:text-ink hover:underline"
-          >
-            Voltar para o mês atual
-          </Link>
-        )}
-      </div>
+  return (
+    <div className="page">
+      <section data-hero className="hero">
+        <div className="lin !items-start">
+          <div className="acoes">
+            <div className="setas">
+              <Link prefetch={false} scroll={false} href={`/erp?mes=${prev}`} aria-label="Mês anterior">
+                <ChevronLeft className="h-6 w-6" />
+              </Link>
+              <Link prefetch={false} scroll={false} href={`/erp?mes=${next}`} aria-label="Próximo mês">
+                <ChevronRight className="h-6 w-6" />
+              </Link>
+            </div>
+            <h2 className="titulo ml-2">{monthLabel(month).replace("/", " ")}</h2>
+            {month !== current && (
+              <Link prefetch={false} scroll={false} href="/erp" className="ml-2 font-semibold underline underline-offset-4">
+                Voltar para o mês atual
+              </Link>
+            )}
+          </div>
+          <div className="acoes">
+            <EntryDialog direction="saida" names={billNames} defaultMonth={month} />
+            <EntryDialog direction="entrada" names={payers} defaultMonth={month} />
+          </div>
+        </div>
+        <div className="mt-7">
+          <FinanceHero months={naCurva.map((x) => x.monthRef)} values={naCurva.map((x) => x.left)} selected={month} />
+        </div>
+      </section>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="Entradas do mês" value={brl(expected)} note={received > 0 ? `${brl(received)} já recebido` : undefined} />
-        <Stat label="Contas PJ" value={brl(outPj)} />
-        <Stat label="Contas PF" value={brl(outPf)} />
+        <Stat label="Entradas do mês" value={<Num value={expected} as="brl" />} note={received > 0 ? `${brl(received)} já recebido` : undefined} />
+        <Stat label="Contas PJ" value={<Num value={outPj} as="brl" />} />
+        <Stat label="Contas PF" value={<Num value={outPf} as="brl" />} />
         <Stat
           label={left < 0 ? "Falta no mês" : "Sobra no mês"}
-          value={brl(Math.abs(left))}
+          value={<Num value={Math.abs(left)} as="brl" />}
           tone={left < 0 ? "attention" : outOfMonth.length > 0 && left > 0 ? "money" : "default"}
         />
       </div>
 
       {nfLate.length > 0 && (
-        <p className="rounded-md bg-attention-bg px-3 py-2 text-[13px] text-coral">
+        <p className="rounded-xl bg-attention-bg px-3 py-2 text-[14.5px] text-coral">
           {nfLate.length === 1 ? "1 nota fiscal" : `${nfLate.length} notas fiscais`} de meses
           anteriores ainda sem emitir:{" "}
           {nfLate
@@ -173,17 +162,17 @@ export default async function ErpPage({
         </p>
       )}
 
-      <section className="flex flex-col gap-2.5">
+      <section className="painel flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="font-display text-[15px] font-semibold text-ink">Entradas</h3>
-          <p className="text-[12.5px] text-ink-muted">
+          <h3 className="titulo">Entradas</h3>
+          <p className="text-[14px] text-ink-muted">
             {toReceive > 0 ? `${brl(toReceive)} a receber` : "Tudo recebido"}
             {nfPending > 0 &&
               `, ${nfPending} ${nfPending === 1 ? "nota fiscal a emitir" : "notas fiscais a emitir"}`}
           </p>
         </div>
         {ofMonth.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-border bg-paper p-6 text-center text-[13.5px] text-ink-muted">
+          <div className="rounded-[15px] bg-soft p-6 text-[15px] text-ink-muted">
             Nada lançado em {monthLabel(month).toLowerCase()}. Use &ldquo;Nova entrada&rdquo;;
             dá para repetir um salário fixo por vários meses de uma vez.
           </div>
@@ -192,18 +181,18 @@ export default async function ErpPage({
         )}
       </section>
 
-      <section className="flex flex-col gap-2.5">
+      <section className="painel flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="font-display text-[15px] font-semibold text-ink">Contas fixas</h3>
-            <p className="text-[12.5px] text-ink-muted">
+            <h3 className="titulo">Contas fixas</h3>
+            <p className="text-[14px] text-ink-muted">
               Clique no valor para trocar: cartão de crédito, conta que veio diferente.
             </p>
           </div>
           {prevHasOut && <CopyOutflowsButton from={prev} to={month} />}
         </div>
         {outOfMonth.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-border bg-paper p-6 text-center text-[13.5px] text-ink-muted">
+          <div className="rounded-[15px] bg-soft p-6 text-[15px] text-ink-muted">
             Nenhuma conta em {monthLabel(month).toLowerCase()}.{" "}
             {prevHasOut
               ? "Copie as contas do mês anterior e ajuste os cartões."
@@ -214,10 +203,10 @@ export default async function ErpPage({
         )}
       </section>
 
-      <section className="flex flex-col gap-2.5">
+      <section className="painel flex flex-col gap-3">
         <div>
-          <h3 className="font-display text-[15px] font-semibold text-ink">Quanto sobra, mês a mês</h3>
-          <p className="text-[12.5px] text-ink-muted">
+          <h3 className="titulo">Quanto sobra, mês a mês</h3>
+          <p className="text-[14px] text-ink-muted">
             Entradas menos as contas da PJ e da PF. Meses sem contas lançadas ainda não mostram o
             gasto real.
           </p>
@@ -226,15 +215,15 @@ export default async function ErpPage({
       </section>
 
       {matrixPayers.length > 0 && (
-        <section className="flex flex-col gap-2.5">
+        <section className="painel flex flex-col gap-3">
           <div>
-            <h3 className="font-display text-[15px] font-semibold text-ink">Entradas nos próximos 6 meses</h3>
-            <p className="text-[12.5px] text-ink-muted">
+            <h3 className="titulo">Entradas nos próximos 6 meses</h3>
+            <p className="text-[14px] text-ink-muted">
               O ponto mostra a nota fiscal: preenchido é emitida, vazado é a emitir.
             </p>
           </div>
-          <div className="overflow-x-auto rounded-lg border border-border bg-paper">
-            <table className="w-full min-w-[640px] whitespace-nowrap text-[13px]">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px] whitespace-nowrap text-[14.5px]">
               <thead>
                 <tr className="border-b border-border text-ink-muted">
                   <th className="px-4 py-2 text-left font-medium">Quem paga</th>

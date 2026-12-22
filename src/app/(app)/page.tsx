@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { and, desc, eq, lte } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { financeEntries, integrations, leads, pipelineDeals } from "@/lib/db/schema";
 import { LEAD_INTERESTS } from "@/lib/leads";
 import { Card, CardContent, CardHeader, CardTitle, Stat } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { DayHeadline } from "@/components/day-headline";
+import { AlertStack } from "@/components/alert-stack";
+import { Num } from "@/components/motion/num";
 import { SyncButton } from "@/components/sync-button";
 import { TaskItem } from "@/components/task-item";
 import { WonDeals } from "@/components/won-deals";
@@ -22,6 +23,8 @@ import {
   getTodayTasks,
 } from "@/lib/queries";
 import { goalProgress } from "@/lib/goals";
+import { curva } from "@/lib/curva";
+import { addMonths, monthBalances, monthShort } from "@/lib/finance";
 import { CrmActivityList } from "@/components/crm-activities";
 import { monthlyOf, summarizeRevenue, wonDate } from "@/lib/revenue";
 import {
@@ -29,7 +32,6 @@ import {
   currentMonthRef,
   greeting,
   monthLabel,
-  num,
   todayISO,
 } from "@/lib/format";
 import { toTaskItem } from "@/lib/serialize";
@@ -73,7 +75,7 @@ export default async function DashboardPage() {
     recentItems,
     crmActivities,
     newLeads,
-    nfPending,
+    finance,
   ] = await Promise.all([
     getMonthSummaries(monthRef),
     getTodayTasks(),
@@ -91,19 +93,26 @@ export default async function DashboardPage() {
       .where(eq(leads.seen, false))
       .orderBy(desc(leads.createdAt))
       .limit(8),
-    // notas a emitir vêm do ERP: só o admin vê
+    // dinheiro e notas a emitir vêm do ERP: só o admin vê
     admin
       ? db
-          .select({ payer: financeEntries.payer, monthRef: financeEntries.monthRef })
+          .select({
+            payer: financeEntries.payer,
+            monthRef: financeEntries.monthRef,
+            direction: financeEntries.direction,
+            entity: financeEntries.entity,
+            amount: financeEntries.amount,
+            nfStatus: financeEntries.nfStatus,
+          })
           .from(financeEntries)
-          .where(
-            and(
-              eq(financeEntries.nfStatus, "pendente"),
-              lte(financeEntries.monthRef, monthRef)
-            )
-          )
-      : Promise.resolve([] as { payer: string; monthRef: string }[]),
+      : Promise.resolve([]),
   ]);
+
+  const nfPending = finance.filter((f) => f.nfStatus === "pendente" && f.monthRef <= monthRef);
+  const saldos = monthBalances(
+    finance.map((f) => ({ ...f, amount: Number(f.amount) })),
+    Array.from({ length: 6 }, (_, i) => addMonths(monthRef, i))
+  );
 
   const overdueActivities = openDeals.filter(
     (d) => d.nextActivityAt && d.nextActivityAt.toISOString().slice(0, 10) < today
@@ -122,6 +131,7 @@ export default async function DashboardPage() {
       .map((r) => ({
         level: "warning" as const,
         companySlug: r.c!.slug,
+        href: `/empresas/${r.c!.slug}`,
         message: `${r.c!.name}: ${r.g.title.toLowerCase()} em ${r.p.done} de ${r.g.targetQty} ${
           r.g.period === "week" ? "esta semana" : "este mês"
         }, faltam ${r.p.daysLeft} ${r.p.daysLeft === 1 ? "dia" : "dias"}.`,
@@ -130,6 +140,7 @@ export default async function DashboardPage() {
       ? [
           {
             level: "warning" as const,
+            href: "/leads",
             message: `${newLeads.length} ${
               newLeads.length === 1 ? "lead novo do site esperando" : "leads novos do site esperando"
             } retorno no funil Pedro Santos.`,
@@ -140,9 +151,10 @@ export default async function DashboardPage() {
       ? [
           {
             level: "warning" as const,
+            href: "/erp",
             message: `${nfPending.length} ${
               nfPending.length === 1 ? "nota fiscal a emitir" : "notas fiscais a emitir"
-            } no ERP: ${[...new Set(nfPending.map((n) => n.payer))].join(", ")}.`,
+            }: ${[...new Set(nfPending.map((n) => n.payer))].join(", ")}.`,
           },
         ]
       : []),
@@ -152,126 +164,205 @@ export default async function DashboardPage() {
   const revenue = summarizeRevenue(wonDeals);
   const active = summaries.filter((s) => s.totalPlanned > 0);
 
-  return (
-    <div className="flex flex-col gap-9">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <DayHeadline
-          greeting={greeting()}
-          dateLabel={diaPorExtenso(today)}
-          alerts={alerts}
-        />
-        <SyncButton
-          lastSyncAt={integration?.lastSyncAt?.toISOString() ?? null}
-          configured={isPipedriveConfigured()}
-          auto
-        />
-      </div>
+  const pendentes = alerts.filter((a) => a.level !== "ok");
+  const planejadas = active.reduce((n, s) => n + s.totalPlanned, 0);
+  const entregues = active.reduce((n, s) => n + s.totalDelivered, 0);
+  const temDinheiro = saldos.some((b) => b.income > 0 || b.outPj > 0 || b.outPf > 0);
+  const vmax = Math.max(...saldos.map((b) => b.left), 1);
+  const vmin = Math.min(...saldos.map((b) => b.left), 0);
+  const linha = curva(saldos.map((b, i) => [i * 60, 82 - ((b.left - vmin) / (vmax - vmin)) * 74]));
 
-      {/* Leads novos do site (funil Pedro Santos) */}
-      {newLeads.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <div className="flex items-baseline justify-between">
-            <h2 className="font-display text-[15px] font-semibold tracking-tight">
-              Leads novos do site
-            </h2>
-            <Link
-              href="/leads"
-              className="text-[12.5px] text-ink-muted underline-offset-2 hover:text-coral hover:underline"
-            >
-              Abrir funil Pedro Santos
+  return (
+    <div className="page">
+      <section data-hero className="hero">
+        <div className="hj">
+          <div>
+            <p className="sob">
+              {greeting()}, Pedro. Hoje é {diaPorExtenso(today)}.
+            </p>
+            <h1>
+              {pendentes.length === 0
+                ? "Nada atrasado. O dia está seu."
+                : `${pendentes.length} ${pendentes.length === 1 ? "coisa precisa" : "coisas precisam"} de você`}
+            </h1>
+          </div>
+          <AlertStack alerts={pendentes} />
+        </div>
+      </section>
+
+      <div className={temDinheiro && active.length > 0 ? "g3" : "g2"}>
+        <section className="painel">
+          <div className="lin mb-3">
+            <h2>Para fazer hoje</h2>
+            <Link href="/tarefas" prefetch={false} className="text-[15px] font-semibold text-ink-muted hover:text-ink">
+              Todas
             </Link>
           </div>
-          <div className="flex flex-col gap-2">
+          {todayTasks.length === 0 ? (
+            <p className="text-ink-muted">Nenhuma tarefa marcada para hoje.</p>
+          ) : (
+            <div className="flex flex-col gap-2">
+              {todayTasks.map((t) => (
+                <TaskItem key={t.id} companies={companyOptions} task={toTaskItem(t)} />
+              ))}
+            </div>
+          )}
+        </section>
+
+        {temDinheiro && (
+          <Link href="/erp" prefetch={false} className="painel vai">
+            <h2>{saldos[0].left < 0 ? "Falta neste mês" : "Sobra neste mês"}</h2>
+            <p className={`num ${saldos[0].left < 0 ? "text-coral" : ""}`}>
+              <Num value={Math.abs(saldos[0].left)} as="brl" />
+            </p>
+            <svg viewBox="0 0 300 90" className="mt-4 w-full overflow-visible" aria-hidden>
+              <path className="traca" pathLength={1} d={linha} fill="none" stroke="var(--grana)" strokeWidth={6} strokeLinecap="round" />
+            </svg>
+            <span className="mt-2 flex justify-between text-[14px] font-semibold text-ink-muted">
+              <span>{monthShort(saldos[0].monthRef)}</span>
+              <span>{monthShort(saldos[5].monthRef)}</span>
+            </span>
+          </Link>
+        )}
+
+        {active.length > 0 && (
+          <section className="painel">
+            <h2>Entregas de {monthLabel(monthRef).split("/")[0].toLowerCase()}</h2>
+            <p className="num">
+              <Num value={entregues} /> de {planejadas}
+            </p>
+            <div className="mt-4 flex flex-col gap-3.5">
+              {active.map((s) => (
+                <Link
+                  key={s.company.id}
+                  href={`/empresas/${s.company.slug}`}
+                  className="group block"
+                >
+                  <div className="mb-2 flex items-baseline justify-between gap-4">
+                    <span className="flex items-center gap-2 text-[15px] font-medium group-hover:text-coral">
+                      <span
+                        className="h-2 w-2 rounded-full"
+                        style={{ backgroundColor: s.company.color }}
+                      />
+                      {s.company.name}
+                    </span>
+                    <span className="text-[14px] text-ink-muted tabular-nums">
+                      {s.totalDelivered} de {s.totalPlanned} entregues
+                      <span className="ml-2 font-extrabold text-ink">
+                        {s.percent}%
+                      </span>
+                    </span>
+                  </div>
+                  <Progress
+                    value={s.percent}
+                    color={s.company.color}
+                    label={`${s.company.name}: ${s.percent}% entregue`}
+                  />
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+
+      {openDeals.length > 0 ? (
+        <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+          {pipelineTotal > 0 && <Stat label="Em negociação na SOBE" value={<Num value={pipelineTotal} as="brl" />} />}
+          <Stat label="Negócios abertos na SOBE" value={openDeals.length} />
+          <Stat
+            label="Atividades atrasadas"
+            value={overdueActivities}
+            tone={overdueActivities > 0 ? "attention" : "default"}
+          />
+          <Stat label="Sem próximo passo" value={noFollowUp} tone={noFollowUp > 0 ? "attention" : "default"} />
+        </div>
+      ) : (
+        <Card>
+          <CardContent className="py-6">
+            <p className="text-ink-muted">
+              O funil da SOBE ainda não foi sincronizado.{" "}
+              <Link href="/integracoes" prefetch={false} className="font-semibold text-ink underline underline-offset-4">
+                Ver integrações
+              </Link>
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
+      {newLeads.length > 0 && (
+        <section className="painel">
+          <h2>Leads novos do site</h2>
+          <div className="grid gap-2 md:grid-cols-2">
             {newLeads.map((l) => (
-              <Link
-                key={l.id}
-                href="/leads"
-                className="flex items-center gap-3 rounded-lg border border-coral/30 bg-attention-bg px-3 py-2.5 hover:border-coral"
-              >
-                <span className="h-2 w-2 shrink-0 rounded-full bg-coral" />
-                <span className="min-w-0 flex-1 truncate text-sm font-medium">
+              <Link key={l.id} href="/leads" prefetch={false} className="cartao">
+                <span className="t">
                   {l.name}
-                  {l.organization && <span className="font-normal text-ink-muted">, {l.organization}</span>}
+                  {l.organization ? `, ${l.organization}` : ""}
                 </span>
-                <span className="shrink-0 text-[11.5px] text-ink-muted">
-                  {l.interest ? (LEAD_INTERESTS[l.interest] ?? l.interest) : "Contato"}
-                </span>
+                <span className="d">{l.interest ? (LEAD_INTERESTS[l.interest] ?? l.interest) : "Contato"}</span>
               </Link>
             ))}
           </div>
         </section>
       )}
 
-      {/* Comercial */}
-      <section className="flex flex-col gap-3">
-        <div className="flex items-baseline justify-between">
-          <h2 className="font-display text-[15px] font-semibold tracking-tight">
-            Comercial na SOBE
-          </h2>
-          <Link
-            href="/funil"
-            className="text-[12.5px] text-ink-muted underline-offset-2 hover:text-coral hover:underline"
-          >
-            Abrir funil
-          </Link>
-        </div>
-
-        {openDeals.length > 0 ? (
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Stat label="Em negociação agora" value={brl(pipelineTotal)} />
-            <Stat label="Negócios abertos" value={openDeals.length} />
-            <Stat
-              label="Atividades atrasadas"
-              value={overdueActivities}
-              tone={overdueActivities > 0 ? "attention" : "default"}
-            />
-            <Stat
-              label="Sem próximo passo marcado"
-              value={noFollowUp}
-              tone={noFollowUp > 0 ? "attention" : "default"}
-            />
-          </div>
-        ) : (
-          <Card>
-            <CardContent className="py-6">
-              <p className="text-[13.5px] text-ink-muted">
-                O funil ainda não foi sincronizado.{" "}
-                <Link href="/integracoes" className="text-coral underline underline-offset-2">
-                  Conectar o Pipedrive
+      {goalRows.length > 0 && (
+        <section className="painel">
+          <h2>Metas da semana e do mês</h2>
+          <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
+              {goalRows.map(({ g, p, c }) => (
+                <Link key={g.id} href={`/empresas/${c!.slug}`} className="group block">
+                  <div className="mb-1.5 flex items-baseline justify-between gap-3">
+                    <span className="flex min-w-0 items-center gap-2 text-[14.5px] group-hover:text-coral">
+                      <span
+                        className="h-2 w-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: c!.color }}
+                      />
+                      <span className="truncate">
+                        <span className="font-medium">{c!.name}</span>{" "}
+                        <span className="text-ink-muted">{g.title}</span>
+                      </span>
+                    </span>
+                    <span
+                      className={`shrink-0 font-display text-[15.5px] font-extrabold tabular-nums ${
+                        p.behind ? "text-coral" : p.remaining === 0 ? "text-money" : "text-ink"
+                      }`}
+                    >
+                      {p.done}/{g.targetQty}
+                    </span>
+                  </div>
+                  <Progress
+                    value={p.percent}
+                    color={p.behind ? "var(--coral)" : p.remaining === 0 ? "var(--money)" : c!.color}
+                    label={`${c!.name} ${g.title}: ${p.done} de ${g.targetQty}`}
+                  />
+                  <p className="mt-1 text-[13px] text-ink-faint">
+                    {g.period === "week" ? "esta semana" : "este mês"}
+                    {p.remaining > 0 &&
+                      `, ${p.daysLeft} ${p.daysLeft === 1 ? "dia restante" : "dias restantes"}`}
+                    {`; ${g.period === "week" ? "semana passada" : "mês passado"} ${p.previousDone} de ${g.targetQty}`}
+                  </p>
                 </Link>
-                .
-              </p>
-            </CardContent>
-          </Card>
-        )}
-      </section>
+              ))}
+          </div>
+        </section>
+      )}
 
-      {/* Receita fechada */}
+      {crmActivities.length > 0 && (
+        <section className="painel">
+          <div className="lin mb-3">
+            <h2>Atividades comerciais</h2>
+            <Link href="/clientes" prefetch={false} className="text-[15px] font-semibold text-ink-muted hover:text-ink">
+              Ver clientes
+            </Link>
+          </div>
+          <CrmActivityList activities={crmActivities} />
+        </section>
+      )}
+
       {wonDeals.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <h2 className="font-display text-[15px] font-semibold tracking-tight">
-            Receita fechada
-          </h2>
-          <div className="grid items-start gap-3 lg:grid-cols-3">
-            <div className="flex flex-col gap-3">
-              <Stat
-                label={`Fechado em ${monthLabel(monthRef).split("/")[0].toLowerCase()}`}
-                value={brl(revenue.wonThisMonth)}
-                note={`${brl(revenue.wonThisYear)} acumulado no ano`}
-                tone={revenue.wonThisMonth > 0 ? "money" : "default"}
-              />
-              <Stat
-                label="Receita recorrente por mês"
-                value={revenue.mrr > 0 ? brl(revenue.mrr) : "Não marcada"}
-                note={
-                  revenue.mrr > 0
-                    ? `${brl(revenue.mrr * 12)} por ano`
-                    : "Marque os contratos mensais na lista de fechados"
-                }
-                tone={revenue.mrr > 0 ? "money" : "default"}
-              />
-            </div>
-            <Card className="lg:col-span-2">
+        <div className="g2">
+            <Card>
               <CardHeader>
                 <CardTitle>Últimos negócios fechados</CardTitle>
               </CardHeader>
@@ -289,163 +380,34 @@ export default async function DashboardPage() {
                 />
               </CardContent>
             </Card>
+          <div className="flex flex-col gap-3.5">
+            <Stat
+              label={`Fechado em ${monthLabel(monthRef).split("/")[0].toLowerCase()}`}
+              value={<Num value={revenue.wonThisMonth} as="brl" />}
+              note={`${brl(revenue.wonThisYear)} acumulado no ano`}
+              tone={revenue.wonThisMonth > 0 ? "money" : "default"}
+            />
+            <Stat
+              label="Receita recorrente por mês"
+              value={revenue.mrr > 0 ? <Num value={revenue.mrr} as="brl" /> : "Não marcada"}
+              note={
+                revenue.mrr > 0
+                  ? `${brl(revenue.mrr * 12)} por ano`
+                  : "Marque os contratos mensais na lista de fechados"
+              }
+              tone={revenue.mrr > 0 ? "money" : "default"}
+            />
           </div>
-        </section>
-      )}
-
-      {/* Entregas do mês */}
-      {active.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <div className="flex items-baseline justify-between">
-            <h2 className="font-display text-[15px] font-semibold tracking-tight">
-              Entregas de {monthLabel(monthRef).split("/")[0].toLowerCase()}
-            </h2>
-            <Link
-              href="/entregas"
-              className="text-[12.5px] text-ink-muted underline-offset-2 hover:text-coral hover:underline"
-            >
-              Ver todas
-            </Link>
-          </div>
-          <Card>
-            <CardContent className="flex flex-col gap-5 py-5">
-              {active.map((s) => (
-                <Link
-                  key={s.company.id}
-                  href={`/empresas/${s.company.slug}`}
-                  className="group block"
-                >
-                  <div className="mb-2 flex items-baseline justify-between gap-4">
-                    <span className="flex items-center gap-2 text-[13.5px] font-medium group-hover:text-coral">
-                      <span
-                        className="h-2 w-2 rounded-full"
-                        style={{ backgroundColor: s.company.color }}
-                      />
-                      {s.company.name}
-                    </span>
-                    <span className="text-[12.5px] text-ink-muted tabular-nums">
-                      {s.totalDelivered} de {s.totalPlanned} entregues
-                      <span className="ml-2 font-display text-[15px] font-extrabold text-ink">
-                        {s.percent}%
-                      </span>
-                    </span>
-                  </div>
-                  <Progress
-                    value={s.percent}
-                    color={s.company.color}
-                    label={`${s.company.name}: ${s.percent}% entregue`}
-                  />
-                  {s.paceNeeded !== null && (
-                    <p className="mt-1.5 text-[12px] text-ink-muted">
-                      Faltam {s.remaining} em {s.daysLeft} dias — cerca de{" "}
-                      {num(s.paceNeeded)} por dia para fechar o mês.
-                    </p>
-                  )}
-                </Link>
-              ))}
-            </CardContent>
-          </Card>
-        </section>
-      )}
-
-      {/* Metas recorrentes */}
-      {goalRows.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <h2 className="font-display text-[15px] font-semibold tracking-tight">
-            Metas da semana e do mês
-          </h2>
-          <Card>
-            <CardContent className="grid gap-x-8 gap-y-4 py-5 sm:grid-cols-2">
-              {goalRows.map(({ g, p, c }) => (
-                <Link key={g.id} href={`/empresas/${c!.slug}`} className="group block">
-                  <div className="mb-1.5 flex items-baseline justify-between gap-3">
-                    <span className="flex min-w-0 items-center gap-2 text-[13px] group-hover:text-coral">
-                      <span
-                        className="h-2 w-2 shrink-0 rounded-full"
-                        style={{ backgroundColor: c!.color }}
-                      />
-                      <span className="truncate">
-                        <span className="font-medium">{c!.name}</span>{" "}
-                        <span className="text-ink-muted">{g.title}</span>
-                      </span>
-                    </span>
-                    <span
-                      className={`shrink-0 font-display text-[14px] font-extrabold tabular-nums ${
-                        p.behind ? "text-coral" : p.remaining === 0 ? "text-money" : "text-ink"
-                      }`}
-                    >
-                      {p.done}/{g.targetQty}
-                    </span>
-                  </div>
-                  <Progress
-                    value={p.percent}
-                    color={p.behind ? "var(--coral)" : p.remaining === 0 ? "var(--money)" : c!.color}
-                    label={`${c!.name} ${g.title}: ${p.done} de ${g.targetQty}`}
-                  />
-                  <p className="mt-1 text-[11.5px] text-ink-faint">
-                    {g.period === "week" ? "esta semana" : "este mês"}
-                    {p.remaining > 0 &&
-                      `, ${p.daysLeft} ${p.daysLeft === 1 ? "dia restante" : "dias restantes"}`}
-                    {`; ${g.period === "week" ? "semana passada" : "mês passado"} ${p.previousDone} de ${g.targetQty}`}
-                  </p>
-                </Link>
-              ))}
-            </CardContent>
-          </Card>
-        </section>
-      )}
-
-      {/* Atividades comerciais do Pipedrive */}
-      {crmActivities.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <div className="flex items-baseline justify-between">
-            <h2 className="font-display text-[15px] font-semibold tracking-tight">
-              Atividades comerciais
-            </h2>
-            <Link
-              href="/clientes"
-              className="text-[12.5px] text-ink-muted underline-offset-2 hover:text-coral hover:underline"
-            >
-              Ver clientes
-            </Link>
-          </div>
-          <CrmActivityList activities={crmActivities} />
-        </section>
-      )}
-
-      {/* Tarefas de hoje */}
-      <section className="flex flex-col gap-3">
-        <div className="flex items-baseline justify-between">
-          <h2 className="font-display text-[15px] font-semibold tracking-tight">
-            Para fazer hoje
-          </h2>
-          <Link
-            href="/tarefas"
-            className="text-[12.5px] text-ink-muted underline-offset-2 hover:text-coral hover:underline"
-          >
-            Todas as tarefas
-          </Link>
         </div>
-        {todayTasks.length === 0 ? (
-          <Card>
-            <CardContent className="py-6">
-              <p className="text-[13.5px] text-ink-muted">
-                Nenhuma tarefa marcada para hoje.
-              </p>
-            </CardContent>
-          </Card>
-        ) : (
-          <div className="flex flex-col gap-2">
-            {todayTasks.map((t) => (
-              <TaskItem
-                key={t.id}
-                companies={companyOptions}
-                task={toTaskItem(t)}
-              />
-            ))}
-          </div>
-        )}
-      </section>
+      )}
+
+      <div className="flex justify-end">
+        <SyncButton
+          lastSyncAt={integration?.lastSyncAt?.toISOString() ?? null}
+          configured={isPipedriveConfigured()}
+          auto
+        />
+      </div>
     </div>
   );
 }

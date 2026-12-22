@@ -20,7 +20,7 @@ export function SetupCard() {
       <CardHeader>
         <CardTitle className="text-base">Preparar o banco da Social Media</CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col gap-3 text-[13.5px]">
+      <CardContent className="flex flex-col gap-3 text-[15px]">
         <p className="text-ink-muted">
           As tabelas de posts, solicitações, linhas editoriais e métricas ainda não existem no banco. Um clique cria
           tudo e grava as três linhas editoriais padrão. Não mexe em nenhum dado das outras abas.
@@ -47,7 +47,7 @@ export function HistoryPanel({ runs, done }: { runs: RunData[]; done: PostData[]
           <ol className="flex flex-col gap-2">
             {runs.map((r) => (
               <li key={r.id} className="rounded-lg border border-border bg-paper p-3">
-                <div className="flex flex-wrap items-center gap-2 text-[12px]">
+                <div className="flex flex-wrap items-center gap-2 text-[13.5px]">
                   <span
                     className={cn(
                       "rounded px-1.5 py-0.5 font-medium",
@@ -59,11 +59,11 @@ export function HistoryPanel({ runs, done }: { runs: RunData[]; done: PostData[]
                   <span className="font-semibold text-ink">{r.routine}</span>
                   <span className="ml-auto tabular-nums text-ink-muted">{when(r.ranAt)}</span>
                 </div>
-                <p className="mt-1.5 text-[13px]">{r.summary}</p>
+                <p className="mt-1.5 text-[14.5px]">{r.summary}</p>
                 {r.details && (
                   <details className="mt-1">
-                    <summary className="cursor-pointer text-[12px] text-ink-muted">Detalhes</summary>
-                    <p className="mt-1 whitespace-pre-line text-[12.5px] text-ink-muted">{r.details}</p>
+                    <summary className="cursor-pointer text-[13.5px] text-ink-muted">Detalhes</summary>
+                    <p className="mt-1 whitespace-pre-line text-[14px] text-ink-muted">{r.details}</p>
                   </details>
                 )}
               </li>
@@ -78,11 +78,11 @@ export function HistoryPanel({ runs, done }: { runs: RunData[]; done: PostData[]
         {done.length ? (
           <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-paper">
             {done.map((p) => (
-              <li key={p.id} className="flex items-start gap-3 px-3 py-2.5 text-[13px]">
+              <li key={p.id} className="flex items-start gap-3 px-3 py-2.5 text-[14.5px]">
                 <span className="w-11 shrink-0 tabular-nums text-ink-muted">{dateShort(p.date)}</span>
                 <span className="min-w-0 flex-1">
                   <span className="line-clamp-1 font-medium">{p.title}</span>
-                  <span className="flex flex-wrap gap-2 text-[11.5px] text-ink-muted">
+                  <span className="flex flex-wrap gap-2 text-[13px] text-ink-muted">
                     {p.urlLinkedin && (
                       <a href={p.urlLinkedin} target="_blank" rel="noreferrer" className="underline underline-offset-2">
                         LinkedIn
@@ -163,11 +163,11 @@ export function ConnectionsPanel({
           </div>
           {status(!!mcpUrl, "Ativo", mcpSecretWeak ? "Segredo curto" : "Falta MCP_SECRET")}
         </CardHeader>
-        <CardContent className="flex flex-col gap-3 text-[13px]">
+        <CardContent className="flex flex-col gap-3 text-[14.5px]">
           {mcpUrl ? (
             <>
-              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-black/[0.025] p-2.5">
-                <code className="min-w-0 flex-1 break-all text-[12px]">{show ? mcpUrl : masked}</code>
+              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-ink/[0.025] p-2.5">
+                <code className="min-w-0 flex-1 break-all text-[13.5px]">{show ? mcpUrl : masked}</code>
                 <Button variant="ghost" size="sm" onClick={() => setShow(!show)} aria-label={show ? "Esconder endereço" : "Mostrar endereço"}>
                   {show ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                 </Button>
@@ -180,7 +180,7 @@ export function ConnectionsPanel({
                 <li>Nome: <strong className="text-ink">Pe5 Cockpit</strong>. URL: o endereço acima. Sem OAuth.</li>
                 <li>Ative o conector no chat e nas rotinas agendadas de social media.</li>
               </ol>
-              <p className="text-[12px] text-ink-faint">
+              <p className="text-[13.5px] text-ink-faint">
                 O endereço é a senha do conector: não compartilhe. Para trocar, mude MCP_SECRET na Vercel e atualize o conector.
               </p>
             </>
@@ -201,7 +201,7 @@ export function ConnectionsPanel({
           </div>
           {status(aiConfigured, `Ativo · ${aiModel}`, "Falta ANTHROPIC_API_KEY", false)}
         </CardHeader>
-        <CardContent className="text-[13px] text-ink-muted">
+        <CardContent className="text-[14.5px] text-ink-muted">
           {aiConfigured ? (
             <p>
               Cada uso é cobrado pela Anthropic por tokens, à parte do seu plano do claude.ai. Para trocar o modelo,
@@ -224,7 +224,7 @@ export function ConnectionsPanel({
           </div>
           {status(storageEnabled, "Ativo", "Blob não conectado")}
         </CardHeader>
-        <CardContent className="text-[13px] text-ink-muted">
+        <CardContent className="text-[14.5px] text-ink-muted">
           {storageEnabled ? (
             <p>
               Os arquivos ficam no Vercel Blob do projeto. Os links são públicos (quem tem o link vê), para o Metricool
@@ -243,7 +243,7 @@ export function ConnectionsPanel({
         <CardHeader>
           <CardTitle className="text-base">Metricool, Canva, Higgsfield, Instagram e LinkedIn</CardTitle>
         </CardHeader>
-        <CardContent className="flex flex-col gap-2 text-[13px] text-ink-muted">
+        <CardContent className="flex flex-col gap-2 text-[14.5px] text-ink-muted">
           <p>
             O plano Starter do Metricool não tem API, e Instagram e LinkedIn só recebem posts pelo Metricool. Por isso
             agendar, trazer métricas, criar arte no Canva e vídeo no Higgsfield são solicitações que o agente executa

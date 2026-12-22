@@ -1,9 +1,10 @@
 import * as React from "react";
+import { Num } from "@/components/motion/num";
 import { cn } from "@/lib/utils";
 
 /**
- * Superfície de papel sobre o fundo creme.
- * Sem sombra: a hierarquia vem do tamanho e do espaço, não de camadas.
+ * Painel claro sobre o fundo. Sem sombra nem contorno: a hierarquia vem
+ * da cor, do tamanho e do espaço.
  */
 export function Card({
   className,
@@ -11,7 +12,7 @@ export function Card({
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("rounded-lg border border-border bg-paper", className)}
+      className={cn("min-w-0 rounded-xl bg-paper", className)}
       {...props}
     />
   );
@@ -23,7 +24,7 @@ export function CardHeader({
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("flex flex-col gap-1 px-5 pb-1 pt-4", className)}
+      className={cn("flex flex-col gap-1 px-5 pb-1 pt-5", className)}
       {...props}
     />
   );
@@ -36,7 +37,7 @@ export function CardTitle({
   return (
     <h3
       className={cn(
-        "font-display text-[13px] font-semibold tracking-tight text-ink",
+        "titulo text-ink",
         className
       )}
       {...props}
@@ -48,7 +49,7 @@ export function CardContent({
   className,
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("px-5 pb-4 pt-2", className)} {...props} />;
+  return <div className={cn("px-5 pb-5 pt-3", className)} {...props} />;
 }
 
 /**
@@ -71,29 +72,27 @@ export function Stat({
   return (
     <div
       className={cn(
-        "rounded-lg border bg-paper px-4 py-3.5",
-        tone === "attention"
-          ? "border-coral/30 bg-attention-bg"
-          : "border-border",
+        "min-w-0 rounded-xl px-4 py-4 md:px-5",
+        tone === "attention" ? "bg-attention-bg" : "bg-paper",
         className
       )}
     >
       <p
         className={cn(
-          "font-display font-extrabold leading-none tracking-[-0.02em] tabular-nums",
+          "font-extrabold leading-none tracking-[-0.04em] tabular-nums",
           // um valor em texto não compete com um número: fica menor
           typeof value === "string" && !/\d/.test(value)
             ? "text-[17px] text-ink-muted"
-            : "text-[26px]",
+            : "text-[clamp(21px,5.6vw,30px)]",
           tone === "attention" && "text-coral",
           tone === "money" && "text-money",
           tone === "default" && !(typeof value === "string" && !/\d/.test(value)) && "text-ink"
         )}
       >
-        {value}
+        {typeof value === "number" ? <Num value={value} /> : value}
       </p>
-      <p className="mt-1.5 text-[12.5px] text-ink-muted">{label}</p>
-      {note && <p className="mt-0.5 text-[11.5px] text-ink-faint">{note}</p>}
+      <p className="mt-1.5 text-[14px] text-ink-muted">{label}</p>
+      {note && <p className="mt-0.5 text-[13px] text-ink-faint">{note}</p>}
     </div>
   );
 }

@@ -1,10 +1,12 @@
-import { Card, CardContent } from "@/components/ui/card";
+import { Hero } from "@/components/ui/hero";
+import { Progress } from "@/components/ui/progress";
+import { Num } from "@/components/motion/num";
 import { DeliverableFormDialog } from "@/components/deliverable-form";
 import { DeliverablesKanban } from "@/components/deliverables-kanban";
 import { EntregasFilters } from "@/components/filters";
 import { AlertsPanel } from "@/components/alerts-panel";
 import { buildAlerts, summarizeCompanyMonth } from "@/lib/alerts";
-import { currentMonthRef, monthLabel } from "@/lib/format";
+import { currentMonthRef, daysLeftInMonth, monthLabel } from "@/lib/format";
 import {
   getActiveCompanies,
   getCategories,
@@ -57,57 +59,55 @@ export default async function EntregasPage({
   }));
   const categoryOptions = categories.map((c) => ({ id: c.id, name: c.name }));
 
-  const tiles = [
-    { label: "Planejadas", value: planned },
-    { label: "Concluídas", value: delivered },
-    { label: "Pendentes", value: pending },
-    { label: "Percentual", value: `${percent}%` },
-  ];
+  const fechou = planned > 0 && pending === 0;
+  const dias = daysLeftInMonth(monthRef);
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-display text-[24px] font-extrabold tracking-[-0.025em]">Entregas</h1>
-          <p className="mt-1 text-sm text-ink-muted">
-            {company ? company.name : "Todas as empresas"} ·{" "}
-            {monthLabel(monthRef)}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <EntregasFilters
-            companies={deliverableCompanies}
-            selectedCompany={empresa}
-            selectedMonth={monthRef}
-          />
-          <DeliverableFormDialog
-            companies={companyOptions}
-            categories={categoryOptions}
-            defaultMonth={monthRef}
-            defaultCompanyId={company?.id}
-          />
-        </div>
-      </header>
+    <div className="page">
+      <Hero
+        eyebrow={`${company ? company.name : "Todas as marcas"}, ${monthLabel(monthRef).toLowerCase().replace("/", " de ")}`}
+        title={
+          planned === 0 ? (
+            "Nada planejado ainda"
+          ) : (
+            <>
+              <Num value={delivered} /> de {planned} entregues
+            </>
+          )
+        }
+        detail={
+          fechou
+            ? "Mês fechado. Tudo entregue."
+            : planned > 0 && dias > 0
+              ? `Faltam ${pending} em ${dias} ${dias === 1 ? "dia" : "dias"}.`
+              : undefined
+        }
+        actions={
+          <>
+            <EntregasFilters
+              companies={deliverableCompanies}
+              selectedCompany={empresa}
+              selectedMonth={monthRef}
+            />
+            <DeliverableFormDialog
+              companies={companyOptions}
+              categories={categoryOptions}
+              defaultMonth={monthRef}
+              defaultCompanyId={company?.id}
+            />
+          </>
+        }
+      >
+        {planned > 0 && (
+          <Progress value={percent} color="var(--ct)" className="mt-6 h-5" label={`${percent}% entregue`} />
+        )}
+      </Hero>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {tiles.map((t) => (
-          <Card key={t.label}>
-            <CardContent className="p-4">
-              <p className="text-[12.5px] text-ink-muted">
-                {t.label}
-              </p>
-              <p className="mt-1 text-2xl font-semibold tabular-nums">
-                {t.value}
-              </p>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      <AlertsPanel
-        alerts={alerts.filter((a) => a.level !== "ok")}
-        emptyMessage={`Nenhum alerta para ${monthLabel(monthRef)}.`}
-      />
+      {alerts.some((a) => a.level !== "ok") && (
+        <section className="painel">
+          <AlertsPanel alerts={alerts.filter((a) => a.level !== "ok")} />
+        </section>
+      )}
 
       <DeliverablesKanban
         items={cards}

@@ -122,7 +122,7 @@ export function AnalyticsPanel({
           ]}
         />
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          <span className="text-[12px] text-ink-muted">
+          <span className="text-[13.5px] text-ink-muted">
             {lastSync ? `Métricas de ${when(lastSync)}` : "Sem métricas ainda"}
           </span>
           <Button variant="outline" size="sm" disabled={pending || metricsRequestOpen} onClick={() => run(() => requestMetricsAction())}>
@@ -202,7 +202,7 @@ export function AnalyticsPanel({
             <AnalysisCard a={latest} />
             {analyses.length > 1 && (
               <details>
-                <summary className="cursor-pointer text-[12.5px] text-ink-muted">Leituras anteriores ({analyses.length - 1})</summary>
+                <summary className="cursor-pointer text-[14px] text-ink-muted">Leituras anteriores ({analyses.length - 1})</summary>
                 <div className="mt-3 flex flex-col gap-3">
                   {analyses.slice(1).map((a) => (
                     <AnalysisCard key={a.id} a={a} />
@@ -221,7 +221,7 @@ export function AnalyticsPanel({
 
 function Segmented({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: [string, string][] }) {
   return (
-    <div className="inline-flex rounded-md border border-border-strong bg-paper p-0.5 text-[12.5px]">
+    <div className="inline-flex rounded-md border border-border-strong bg-paper p-0.5 text-[14px]">
       {options.map(([k, label]) => (
         <button
           key={k}
@@ -248,20 +248,20 @@ function BarList({ title, note, items }: { title: string; note: string; items: {
           {items.map((i) => (
             <li
               key={i.label}
-              className="group relative grid grid-cols-[5.5rem_1fr_3.5rem] items-center gap-2 text-[12.5px]"
+              className="group relative grid grid-cols-[5.5rem_1fr_3.5rem] items-center gap-2 text-[14px]"
               title={`${i.label}: ${pct(i.value)} em ${i.count} post${i.count > 1 ? "s" : ""}`}
             >
               <span className="truncate capitalize text-ink-muted">{i.label}</span>
               <span className="h-3 rounded-r-[4px] bg-navy/85 group-hover:bg-navy" style={{ width: `${Math.max((i.value / max) * 100, 2)}%` }} />
               <span className="text-right tabular-nums text-ink">{pct(i.value)}</span>
-              <span className="pointer-events-none absolute -top-7 left-24 z-10 hidden rounded bg-navy px-2 py-1 text-[11px] text-on-navy group-hover:block">
+              <span className="pointer-events-none absolute -top-7 left-24 z-10 hidden rounded bg-navy px-2 py-1 text-[12.5px] text-on-navy group-hover:block">
                 {i.count} post{i.count > 1 ? "s" : ""}
               </span>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="text-[12px] text-ink-faint">Sem dados com alcance para calcular.</p>
+        <p className="text-[13.5px] text-ink-faint">Sem dados com alcance para calcular.</p>
       )}
     </section>
   );
@@ -305,7 +305,7 @@ function PostsTable({ rows }: { rows: MetricData[] }) {
     <section>
       <SectionTitle note="Clique no título da coluna para ordenar">Publicações</SectionTitle>
       <div className="overflow-x-auto rounded-xl border border-border bg-paper">
-        <table className="w-full min-w-[760px] text-[12.5px]">
+        <table className="w-full min-w-[760px] text-[14px]">
           <thead className="border-b border-border text-ink-muted">
             <tr>
               <th className="px-3 py-2 text-left font-medium">
@@ -329,12 +329,12 @@ function PostsTable({ rows }: { rows: MetricData[] }) {
                 <tr key={m.id} className="border-b border-border/60 last:border-0">
                   <td className="max-w-[18rem] px-3 py-2">
                     <a href={m.url} target="_blank" rel="noreferrer" className="group flex items-start gap-1.5">
-                      <span className="mt-0.5 shrink-0 rounded bg-black/[0.05] px-1 text-[10px] font-semibold uppercase text-ink-muted">
+                      <span className="mt-0.5 shrink-0 rounded bg-ink/[0.05] px-1 text-[11.5px] font-semibold uppercase text-ink-muted">
                         {m.network === "instagram" ? "IG" : "LI"}
                       </span>
                       <span className="min-w-0">
                         <span className="line-clamp-1 group-hover:underline">{m.text || m.url}</span>
-                        <span className="text-[11px] text-ink-faint">
+                        <span className="text-[12.5px] text-ink-faint">
                           {m.publishedAt ? when(m.publishedAt) : "—"} · {m.kind ?? "post"}
                         </span>
                       </span>
@@ -358,7 +358,7 @@ function PostsTable({ rows }: { rows: MetricData[] }) {
           </tbody>
         </table>
       </div>
-      <p className="mt-1.5 text-[11.5px] text-ink-faint">Em verde: taxa 50% acima da mediana do filtro.</p>
+      <p className="mt-1.5 text-[13px] text-ink-faint">Em verde: taxa 50% acima da mediana do filtro.</p>
     </section>
   );
 }
@@ -366,20 +366,20 @@ function PostsTable({ rows }: { rows: MetricData[] }) {
 function AnalysisCard({ a }: { a: AnalysisData }) {
   return (
     <article className="rounded-xl border border-border bg-paper p-4">
-      <p className="text-[11.5px] text-ink-muted">
+      <p className="text-[13px] text-ink-muted">
         {a.period ?? "Leitura"} · {ACTOR_LABEL[a.source] ?? a.source} · {when(a.createdAt)}
       </p>
-      <p className="mt-1.5 whitespace-pre-line text-[13.5px] leading-relaxed">{a.summary}</p>
+      <p className="mt-1.5 whitespace-pre-line text-[15px] leading-relaxed">{a.summary}</p>
       {a.points.length > 0 && (
         <ol className="mt-3 grid gap-2 md:grid-cols-2">
           {a.points.map((p, i) => (
             <li key={i} className="rounded-lg border border-border p-3">
-              <p className="text-[13px] font-semibold">
+              <p className="text-[14.5px] font-semibold">
                 {i + 1}. {p.titulo}
               </p>
-              <p className="mt-1 text-[12.5px] text-ink-muted">{p.detalhe}</p>
+              <p className="mt-1 text-[14px] text-ink-muted">{p.detalhe}</p>
               {p.acao && (
-                <p className="mt-1.5 text-[12.5px]">
+                <p className="mt-1.5 text-[14px]">
                   <span className="font-semibold">Ação: </span>
                   {p.acao}
                 </p>

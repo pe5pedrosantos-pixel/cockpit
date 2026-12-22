@@ -6,8 +6,8 @@ import { cn } from "@/lib/utils";
  * pode competir com esse sinal.
  */
 const styles: Record<string, string> = {
-  default: "bg-black/[0.05] text-ink-muted",
-  primary: "bg-navy/10 text-navy",
+  default: "bg-ink/[0.05] text-ink-muted",
+  primary: "bg-area/25 text-ink",
   success: "bg-money/10 text-money",
   warning: "bg-attention-bg text-coral",
   danger: "bg-attention-bg text-coral",
@@ -22,7 +22,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium",
+        "inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[13px] font-semibold",
         styles[tone],
         className
       )}

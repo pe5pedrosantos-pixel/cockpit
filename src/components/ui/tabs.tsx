@@ -2,39 +2,28 @@
 
 import * as React from "react";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
+import { useMarcador } from "@/components/motion/seg";
 import { cn } from "@/lib/utils";
 
 export const Tabs = TabsPrimitive.Root;
 
-/** Abas sublinhadas: leem como navegação, não como botões. */
+/** Abas em pílula: o marcador desliza até a aba escolhida. */
 export function TabsList({
   className,
+  children,
   ...props
 }: React.ComponentPropsWithoutRef<typeof TabsPrimitive.List>) {
+  const ref = useMarcador<HTMLDivElement>();
   return (
-    <TabsPrimitive.List
-      className={cn(
-        "inline-flex items-center gap-5 border-b border-border",
-        className
-      )}
-      {...props}
-    />
+    <TabsPrimitive.List ref={ref} className={cn("seg", className)} {...props}>
+      <i className="marcador" aria-hidden />
+      {children}
+    </TabsPrimitive.List>
   );
 }
 
-export function TabsTrigger({
-  className,
-  ...props
-}: React.ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger>) {
-  return (
-    <TabsPrimitive.Trigger
-      className={cn(
-        "-mb-px inline-flex items-center border-b-2 border-transparent pb-2 text-[13.5px] text-ink-muted transition-colors cursor-pointer hover:text-ink data-[state=active]:border-coral data-[state=active]:font-semibold data-[state=active]:text-ink",
-        className
-      )}
-      {...props}
-    />
-  );
+export function TabsTrigger(props: React.ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger>) {
+  return <TabsPrimitive.Trigger {...props} />;
 }
 
 export function TabsContent({
@@ -43,7 +32,7 @@ export function TabsContent({
 }: React.ComponentPropsWithoutRef<typeof TabsPrimitive.Content>) {
   return (
     <TabsPrimitive.Content
-      className={cn("mt-5 focus-visible:outline-none", className)}
+      className={cn("mt-4 animate-[entra_.45s_cubic-bezier(.2,.8,.2,1)] focus-visible:outline-none", className)}
       {...props}
     />
   );

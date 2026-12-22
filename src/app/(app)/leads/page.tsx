@@ -2,11 +2,13 @@ import { headers } from "next/headers";
 import { desc } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { leads } from "@/lib/db/schema";
-import { Stat } from "@/components/ui/card";
+import { FlowFunnel } from "@/components/motion/flow-funnel";
+import { Num } from "@/components/motion/num";
+import { FunnelSwitch } from "@/components/funnel-switch";
+import { Hero } from "@/components/ui/hero";
 import { ConnectSiteDialog, LeadsBoard, NewLeadDialog } from "@/components/leads-board";
-import { OPEN_STAGES } from "@/lib/leads";
+import { LEAD_STAGES, OPEN_STAGES } from "@/lib/leads";
 import { brl, currentMonthRef, todayISO } from "@/lib/format";
-import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -27,17 +29,15 @@ export default async function LeadsPage() {
     .reduce((s, l) => s + Number(l.value ?? 0), 0);
   const overdue = open.filter((l) => l.nextStepDate && l.nextStepDate < today).length;
 
-  const tiles: { label: string; value: string | number; tone: "default" | "attention" | "money" }[] = [
-    { label: "Leads em aberto", value: open.length, tone: "default" },
-    { label: "Novos do site", value: unseen, tone: unseen > 0 ? "attention" : "default" },
-  ];
-  if (pipeline > 0) tiles.push({ label: "Em aberto (R$)", value: brl(pipeline), tone: "default" });
-  if (wonMonth > 0) tiles.push({ label: "Fechado no mês", value: brl(wonMonth), tone: "money" });
-  tiles.push({
-    label: "Próximo passo atrasado",
-    value: overdue,
-    tone: overdue > 0 ? "attention" : "default",
+  const estagios = LEAD_STAGES.filter((e) => OPEN_STAGES.includes(e.key as never)).map((e) => {
+    const list = open.filter((l) => l.stage === e.key);
+    return { label: e.label, count: list.length, value: list.reduce((n, l) => n + Number(l.value ?? 0), 0) };
   });
+  const resumo = [
+    unseen > 0 && `${unseen} ${unseen === 1 ? "novo do site" : "novos do site"}`,
+    overdue > 0 && `${overdue} com próximo passo atrasado`,
+    wonMonth > 0 && `${brl(wonMonth)} fechados no mês`,
+  ].filter(Boolean);
 
   const data = rows.map((l) => ({
     id: l.id,
@@ -62,33 +62,29 @@ export default async function LeadsPage() {
     createdAt: l.createdAt.toISOString(),
   }));
 
-  return (
-    <div className="flex flex-col gap-5">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="font-display text-[24px] font-extrabold tracking-[-0.025em]">
-            Funil Pedro Santos
-          </h1>
-          <p className="mt-1 text-sm text-ink-muted">
-            Palestras, consultorias e mentorias. Os contatos do site entram aqui sozinhos.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <ConnectSiteDialog endpoint={endpoint} />
-          <NewLeadDialog />
-        </div>
-      </header>
+  const quantos = `${open.length} ${open.length === 1 ? "lead aberto" : "leads abertos"}`;
 
-      <div className={cn("grid grid-cols-2 gap-3", tiles.length <= 3 ? "md:grid-cols-3" : "md:grid-cols-5")}>
-        {tiles.map((t) => (
-          <Stat key={t.label} label={t.label} value={t.value} tone={t.tone} />
-        ))}
-      </div>
+  return (
+    <div className="page">
+      <Hero
+        eyebrow={pipeline > 0 ? quantos : "Palestras, consultorias e mentorias"}
+        title={pipeline > 0 ? <Num value={pipeline} as="brl" /> : quantos}
+        detail={resumo.length > 0 ? resumo.join(", ") : undefined}
+        actions={
+          <>
+            <FunnelSwitch current="pedro" />
+            <ConnectSiteDialog endpoint={endpoint} />
+            <NewLeadDialog />
+          </>
+        }
+      >
+        {open.length > 0 && <FlowFunnel stages={estagios} />}
+      </Hero>
 
       {rows.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-border bg-paper p-8 text-center text-[13.5px] text-ink-muted">
-          Nenhum lead ainda. Conecte o formulário do site em &ldquo;Conectar site&rdquo; ou
-          adicione um contato em &ldquo;Novo lead&rdquo;.
+        <div className="painel text-ink-muted">
+          Nenhum lead ainda. Conecte o formulário do site em “Conectar site” ou adicione um contato em
+          “Novo lead”.
         </div>
       ) : (
         <LeadsBoard leads={data} />

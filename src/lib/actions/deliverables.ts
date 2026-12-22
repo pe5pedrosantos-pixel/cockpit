@@ -116,3 +116,14 @@ export async function setDeliverableStatus(
   await db.update(deliverables).set(patch).where(eq(deliverables.id, id));
   revalidateAll();
 }
+
+/** Muda só o prazo (arrastar no calendário). */
+export async function setDeliverableDeadline(id: number, deadline: string) {
+  await requireAuth();
+  const day = z.iso.date().parse(deadline);
+  await db
+    .update(deliverables)
+    .set({ deadline: day, updatedAt: new Date() })
+    .where(eq(deliverables.id, id));
+  revalidateAll();
+}

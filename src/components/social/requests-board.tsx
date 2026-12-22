@@ -38,7 +38,7 @@ export function RequestsBoard({
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-md border border-border-strong bg-paper p-0.5 text-[12.5px]">
+        <div className="inline-flex rounded-md border border-border-strong bg-paper p-0.5 text-[14px]">
           {[false, true].map((closed) => (
             <button
               key={String(closed)}
@@ -105,8 +105,8 @@ function RequestCard({ r, aiEnabled }: { r: RequestData; aiEnabled: boolean }) {
         aria-expanded={expanded}
       >
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-            <span className="rounded bg-black/[0.05] px-1.5 py-0.5 font-medium text-ink-muted">{kindLabel(r.kind)}</span>
+          <div className="flex flex-wrap items-center gap-1.5 text-[12.5px]">
+            <span className="rounded bg-ink/[0.05] px-1.5 py-0.5 font-medium text-ink-muted">{kindLabel(r.kind)}</span>
             {r.direction === "para_claude" && (
               <span className="rounded border border-border-strong px-1.5 py-0.5 text-ink-muted">{targetLabel(r.target)}</span>
             )}
@@ -117,13 +117,13 @@ function RequestCard({ r, aiEnabled }: { r: RequestData; aiEnabled: boolean }) {
               <span className="rounded bg-navy/10 px-1.5 py-0.5 font-medium text-navy">em andamento</span>
             )}
             {!open && (
-              <span className={cn("rounded px-1.5 py-0.5 font-medium", r.status === "concluida" ? "bg-money/10 text-money" : "bg-black/[0.05] text-ink-faint")}>
+              <span className={cn("rounded px-1.5 py-0.5 font-medium", r.status === "concluida" ? "bg-money/10 text-money" : "bg-ink/[0.05] text-ink-faint")}>
                 {requestStatusLabel(r.status)}
               </span>
             )}
           </div>
-          <p className="mt-1.5 text-[13.5px] font-medium leading-snug">{r.title}</p>
-          <p className="mt-0.5 text-[11.5px] text-ink-muted">
+          <p className="mt-1.5 text-[15px] font-medium leading-snug">{r.title}</p>
+          <p className="mt-0.5 text-[13px] text-ink-muted">
             {ACTOR_LABEL[r.createdBy] ?? r.createdBy}, {when(r.createdAt)}
             {r.dueDate ? ` · prazo ${dateShort(r.dueDate)}` : ""}
             {r.postTitle ? ` · post de ${dateShort(r.postDate)}` : ""}
@@ -134,15 +134,15 @@ function RequestCard({ r, aiEnabled }: { r: RequestData; aiEnabled: boolean }) {
 
       {expanded && (
         <div className="flex flex-col gap-3 border-t border-border px-3 pb-3 pt-3">
-          {r.details && <p className="whitespace-pre-line text-[13px] text-ink">{r.details}</p>}
+          {r.details && <p className="whitespace-pre-line text-[14.5px] text-ink">{r.details}</p>}
           {r.result && (
-            <div className="rounded-md bg-black/[0.03] p-2.5">
-              <p className="mb-1 text-[11.5px] font-semibold text-ink-muted">Resultado</p>
-              <p className="whitespace-pre-line text-[13px] leading-relaxed">{r.result}</p>
+            <div className="rounded-md bg-ink/[0.03] p-2.5">
+              <p className="mb-1 text-[13px] font-semibold text-ink-muted">Resultado</p>
+              <p className="whitespace-pre-line text-[14.5px] leading-relaxed">{r.result}</p>
             </div>
           )}
           {r.resultUrl && (
-            <a href={r.resultUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[12.5px] font-medium text-navy underline underline-offset-2">
+            <a href={r.resultUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[14px] font-medium text-navy underline underline-offset-2">
               Abrir o resultado <ExternalLink className="h-3 w-3" />
             </a>
           )}
@@ -206,8 +206,8 @@ function RequestCard({ r, aiEnabled }: { r: RequestData; aiEnabled: boolean }) {
 
           {r.log.length > 0 && (
             <details>
-              <summary className="cursor-pointer text-[11.5px] text-ink-muted">Histórico ({r.log.length})</summary>
-              <ol className="mt-1.5 flex flex-col gap-1 text-[11.5px] text-ink-muted">
+              <summary className="cursor-pointer text-[13px] text-ink-muted">Histórico ({r.log.length})</summary>
+              <ol className="mt-1.5 flex flex-col gap-1 text-[13px] text-ink-muted">
                 {r.log
                   .slice()
                   .reverse()

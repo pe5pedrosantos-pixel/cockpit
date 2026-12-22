@@ -55,6 +55,14 @@ export async function updateCompany(id: number, formData: FormData) {
   revalidatePath("/", "layout");
 }
 
+/** Troca só a cor da empresa. */
+export async function setCompanyColor(id: number, color: string) {
+  await requireAuth();
+  const c = companySchema.shape.color.parse(color);
+  await db.update(companies).set({ color: c }).where(eq(companies.id, id));
+  revalidatePath("/", "layout");
+}
+
 export async function createCategory(formData: FormData) {
   await requireAuth();
   const name = z.string().min(1).max(80).parse(formData.get("name"));

@@ -36,7 +36,7 @@ export function Feedback({ msg, className }: { msg: { ok: boolean; text: string 
     <p
       role="status"
       className={cn(
-        "rounded-md px-3 py-2 text-[12.5px]",
+        "rounded-md px-3 py-2 text-[14px]",
         msg.ok ? "bg-money/10 text-money" : "bg-attention-bg text-coral",
         className
       )}
@@ -56,10 +56,10 @@ export function PostStatusBadge({ status, className }: { status: string; classNa
         : status === "aprovado"
           ? "bg-navy/10 text-navy"
           : status === "cancelado"
-            ? "bg-black/[0.05] text-ink-faint line-through"
-            : "bg-black/[0.05] text-ink-muted";
+            ? "bg-ink/[0.05] text-ink-faint line-through"
+            : "bg-ink/[0.05] text-ink-muted";
   return (
-    <span className={cn("inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-medium", tone, className)}>
+    <span className={cn("inline-flex items-center rounded px-1.5 py-0.5 text-[12.5px] font-medium", tone, className)}>
       {postStatusLabel(status)}
     </span>
   );
@@ -96,15 +96,15 @@ export function LineDot({ line, className }: { line: LineData | undefined; class
 export function SectionTitle({ children, note }: { children: React.ReactNode; note?: React.ReactNode }) {
   return (
     <div className="mb-2 flex items-baseline justify-between gap-3">
-      <h2 className="font-display text-[14px] font-semibold tracking-tight text-ink">{children}</h2>
-      {note && <span className="text-[12px] text-ink-muted">{note}</span>}
+      <h2 className="font-display text-[15.5px] font-semibold tracking-tight text-ink">{children}</h2>
+      {note && <span className="text-[13.5px] text-ink-muted">{note}</span>}
     </div>
   );
 }
 
 export function Empty({ children }: { children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-dashed border-border bg-paper p-6 text-center text-[13px] text-ink-muted">
+    <div className="rounded-xl border border-dashed border-border bg-paper p-6 text-center text-[14.5px] text-ink-muted">
       {children}
     </div>
   );

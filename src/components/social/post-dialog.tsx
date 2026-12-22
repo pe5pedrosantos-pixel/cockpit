@@ -126,7 +126,7 @@ export function PostDialog({
       <DialogContent title={post ? post.title : "Novo post"} className="max-w-3xl">
         <div className="flex flex-col gap-5">
           {post && (
-            <div className="-mt-3 flex flex-wrap items-center gap-2 text-[12px] text-ink-muted">
+            <div className="-mt-3 flex flex-wrap items-center gap-2 text-[13.5px] text-ink-muted">
               <PostStatusBadge status={post.status} />
               <span>{dateLabel(post.date)}</span>
               <span>·</span>
@@ -137,12 +137,12 @@ export function PostDialog({
           )}
 
           {post?.pending && (
-            <p className="rounded-md border border-border bg-black/[0.025] px-3 py-2 text-[12.5px] text-ink">
+            <p className="rounded-md border border-border bg-ink/[0.025] px-3 py-2 text-[14px] text-ink">
               <strong className="font-semibold">Pendência do agente:</strong> {post.pending}
             </p>
           )}
           {post?.status === "ajuste" && post.adjustRequest && (
-            <p className="rounded-md border border-border bg-black/[0.025] px-3 py-2 text-[12.5px] text-ink">
+            <p className="rounded-md border border-border bg-ink/[0.025] px-3 py-2 text-[14px] text-ink">
               <strong className="font-semibold">Seu pedido de ajuste:</strong> {post.adjustRequest}
             </p>
           )}
@@ -163,7 +163,7 @@ export function PostDialog({
                 )}
               </div>
               <div className="flex flex-col gap-2">
-                <p className="text-[12.5px] font-semibold text-ink">
+                <p className="text-[14px] font-semibold text-ink">
                   Arte {post.media.length > 0 ? `· ${post.media.length} arquivo${post.media.length > 1 ? "s" : ""}` : ""}
                 </p>
                 <MediaManager postId={post.id} media={post.media} storageEnabled={storageEnabled} />
@@ -172,7 +172,7 @@ export function PostDialog({
                     href={post.artUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-navy underline underline-offset-2"
+                    className="inline-flex items-center gap-1.5 text-[14px] font-medium text-navy underline underline-offset-2"
                   >
                     Abrir no Canva <ExternalLink className="h-3.5 w-3.5" />
                   </a>
@@ -183,7 +183,7 @@ export function PostDialog({
 
           {canApprove && (
             <div className="flex flex-wrap items-center gap-2 rounded-lg border border-coral/30 bg-attention-bg p-3">
-              <span className="mr-auto text-[13px] font-medium text-ink">Esta peça espera o seu OK.</span>
+              <span className="mr-auto text-[14.5px] font-medium text-ink">Esta peça espera o seu OK.</span>
               <Button
                 variant="coral"
                 size="sm"
@@ -271,13 +271,13 @@ export function PostDialog({
           </div>
 
           <fieldset className="flex flex-col gap-1.5">
-            <legend className="mb-1.5 text-[12.5px] font-medium text-ink-muted">Fundo da peça</legend>
+            <legend className="mb-1.5 text-[14px] font-medium text-ink-muted">Fundo da peça</legend>
             <div className="flex flex-wrap gap-2">
               {BACKGROUNDS.map((b) => (
                 <label
                   key={b.key}
                   className={cn(
-                    "flex cursor-pointer items-center gap-2 rounded-md border px-2.5 py-1.5 text-[12.5px]",
+                    "flex cursor-pointer items-center gap-2 rounded-md border px-2.5 py-1.5 text-[14px]",
                     form.fundo === b.key ? "border-navy bg-navy/[0.06] font-semibold" : "border-border-strong"
                   )}
                 >
@@ -293,13 +293,13 @@ export function PostDialog({
                   {b.label}
                 </label>
               ))}
-              <label className="ml-auto flex items-center gap-2 text-[12.5px] text-ink-muted">
+              <label className="ml-auto flex items-center gap-2 text-[14px] text-ink-muted">
                 <input type="checkbox" checked={form.extra} onChange={(e) => set("extra", e.target.checked)} />
                 Peça extra do dia
               </label>
             </div>
             {repeatsNeighbor && (
-              <p className="text-[12px] font-medium text-coral">
+              <p className="text-[13.5px] font-medium text-coral">
                 Mesmo fundo de um dia vizinho. A regra da marca é nunca repetir em sequência.
               </p>
             )}
@@ -317,7 +317,7 @@ export function PostDialog({
               return (
                 <div key={n.key} className={cn("flex flex-col gap-2 rounded-lg border border-border p-3", !on && "opacity-60")}>
                   <div className="flex items-center justify-between gap-2">
-                    <label className="flex items-center gap-2 text-[13px] font-semibold">
+                    <label className="flex items-center gap-2 text-[14.5px] font-semibold">
                       <input
                         type="checkbox"
                         checked={on}
@@ -339,11 +339,11 @@ export function PostDialog({
                     aria-label={`Legenda do ${n.label}`}
                     value={form[captionKey]}
                     onChange={(e) => set(captionKey, e.target.value)}
-                    className="min-h-[180px] text-[13px] leading-relaxed"
+                    className="min-h-[180px] text-[14.5px] leading-relaxed"
                     placeholder={`Legenda do ${n.label}`}
                   />
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11.5px] tabular-nums text-ink-faint">
+                    <span className="text-[13px] tabular-nums text-ink-faint">
                       {len} caracteres · {hint}
                     </span>
                     {aiEnabled && post && (
@@ -391,7 +391,7 @@ export function PostDialog({
           </div>
 
           <details className="rounded-lg border border-border px-3 py-2">
-            <summary className="cursor-pointer text-[12.5px] font-medium text-ink-muted">
+            <summary className="cursor-pointer text-[14px] font-medium text-ink-muted">
               Publicação e Metricool
             </summary>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -415,8 +415,8 @@ export function PostDialog({
           </details>
 
           {post && (
-            <div className="flex flex-col gap-2 rounded-lg border border-border bg-black/[0.02] p-3">
-              <p className="text-[12.5px] font-semibold text-ink">Pedir ao agente</p>
+            <div className="flex flex-col gap-2 rounded-lg border border-border bg-ink/[0.02] p-3">
+              <p className="text-[14px] font-semibold text-ink">Pedir ao agente</p>
               <div className="flex flex-wrap gap-2">
                 <Button variant="outline" size="sm" disabled={busy} onClick={() => run(() => askAgentForPostAction(post.id, "arte"))}>
                   <ImageIcon className="h-3.5 w-3.5" /> Arte no Canva
@@ -441,7 +441,7 @@ export function PostDialog({
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
             {post ? (
               confirmDelete ? (
-                <span className="flex items-center gap-2 text-[12.5px]">
+                <span className="flex items-center gap-2 text-[14px]">
                   Excluir este post?
                   <Button variant="danger" size="sm" disabled={busy} onClick={() => run(() => deletePostAction(post.id), (r) => r.ok && onClose())}>
                     Excluir
@@ -502,7 +502,7 @@ function CaptionAI({
           value={instruction}
           onChange={(e) => setInstruction(e.target.value)}
           placeholder="Pedido (opcional): mais curta, outro gancho..."
-          className="h-8 text-[12.5px]"
+          className="h-8 text-[14px]"
         />
         <Button
           size="sm"

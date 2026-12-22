@@ -1,12 +1,10 @@
 "use client";
 
-import { useTransition } from "react";
-import { Check, Trash2 } from "lucide-react";
-import { deleteTask, toggleTask } from "@/lib/actions/tasks";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { useOptimistic, useTransition } from "react";
+import { toggleTask } from "@/lib/actions/tasks";
+import { Check } from "@/components/motion/check";
 import { TaskFormDialog, type TaskFormData } from "@/components/task-form";
-import { PRIORITY_LABEL, PRIORITY_TONE } from "@/components/status-maps";
+import { PRIORITY_LABEL } from "@/components/status-maps";
 import { dateShort, todayISO } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -19,6 +17,7 @@ export interface TaskItemData extends TaskFormData {
   companyColor?: string | null;
 }
 
+/** Linha de tarefa: a caixa conclui, o texto abre para editar. */
 export function TaskItem({
   task,
   companies,
@@ -26,72 +25,51 @@ export function TaskItem({
   task: TaskItemData;
   companies: { id: number; name: string }[];
 }) {
-  const [isPending, startTransition] = useTransition();
-  const done = task.status === "CONCLUIDA";
+  const [, startTransition] = useTransition();
+  const [done, setDone] = useOptimistic(task.status === "CONCLUIDA");
   const overdue = !done && task.dueDate && task.dueDate < todayISO();
+  const urgent = !done && (task.priority === "URGENTE" || task.priority === "ALTA");
 
   return (
-    <div
-      className={cn(
-        "group flex items-center gap-3 rounded-lg border border-border bg-paper px-3 py-2.5 transition-colors hover:bg-black/[0.025]",
-        done && "opacity-60"
-      )}
-    >
-      <button
-        disabled={isPending}
-        onClick={() => startTransition(() => toggleTask(task.id, !done))}
-        aria-label={done ? "Reabrir tarefa" : "Concluir tarefa"}
-        className={cn(
-          "flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors cursor-pointer",
-          done
-            ? "border-money bg-money text-white"
-            : "border-border-strong bg-paper hover:border-coral"
-        )}
-      >
-        {done && <Check className="h-3.5 w-3.5" />}
-      </button>
-
-      <div className="min-w-0 flex-1">
-        <p className={cn("truncate text-sm font-medium", done && "line-through")}>
-          {task.title}
-        </p>
-        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-ink-muted">
-          <span className="inline-flex items-center gap-1">
-            {task.companyColor && (
-              <span
-                className="h-2 w-2 rounded-full"
-                style={{ backgroundColor: task.companyColor }}
-              />
-            )}
-            {task.companyName ?? "Pessoal"}
-          </span>
-          {task.dueDate && (
-            <span className={cn(overdue && "font-semibold text-coral")}>
-              {overdue ? "atrasada, " : ""}
-              {dateShort(task.dueDate)}
+    <div className="flex items-start gap-3 rounded-[15px] bg-soft px-3.5 py-3">
+      <Check
+        on={done}
+        aria-label={`${done ? "Reabrir" : "Concluir"} ${task.title}`}
+        onClick={() =>
+          startTransition(async () => {
+            setDone(!done);
+            await toggleTask(task.id, !done);
+          })
+        }
+      />
+      <TaskFormDialog
+        companies={companies}
+        initial={task}
+        trigger={
+          <button type="button" className="min-w-0 flex-1 cursor-pointer text-left">
+            <span className="risca font-semibold leading-snug [overflow-wrap:anywhere]" data-on={done ? "1" : undefined}>
+              {task.title}
             </span>
-          )}
-        </div>
-      </div>
-
-      <Badge tone={PRIORITY_TONE[task.priority] ?? "default"}>
-        {PRIORITY_LABEL[task.priority] ?? task.priority}
-      </Badge>
-
-      <div className="flex items-center opacity-0 transition-opacity group-hover:opacity-100">
-        <TaskFormDialog companies={companies} initial={task} trigger="icon" />
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Excluir tarefa"
-          onClick={() => {
-            if (confirm(`Excluir "${task.title}"?`))
-              startTransition(() => deleteTask(task.id));
-          }}
-        >
-          <Trash2 className="h-3.5 w-3.5 text-coral" />
-        </Button>
-      </div>
+            <span className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[14px] text-ink-muted">
+              <span className="inline-flex items-center gap-1.5">
+                {task.companyColor && (
+                  <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: task.companyColor }} />
+                )}
+                {task.companyName ?? "Pessoal"}
+              </span>
+              {task.dueDate && (
+                <span className={cn(overdue && "font-bold text-coral")}>
+                  {overdue ? "atrasada, " : ""}
+                  {dateShort(task.dueDate)}
+                </span>
+              )}
+              <span className={cn(urgent && "font-bold text-coral")}>
+                {PRIORITY_LABEL[task.priority] ?? task.priority}
+              </span>
+            </span>
+          </button>
+        }
+      />
     </div>
   );
 }

@@ -3,13 +3,13 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { and, eq, isNotNull } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { deliverables, tasks } from "@/lib/db/schema";
-import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Hero } from "@/components/ui/hero";
+import { MonthBoard, type CalendarEvent } from "@/components/month-board";
+import { getActiveCompanies } from "@/lib/queries";
 import { currentMonthRef, daysInMonth, monthLabel, todayISO } from "@/lib/format";
-import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
-
-const WEEKDAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
 function shiftMonth(monthRef: string, delta: number) {
   const [y, m] = monthRef.split("-").map(Number);
@@ -23,22 +23,24 @@ export default async function CalendarioPage({
   searchParams: Promise<{ mes?: string }>;
 }) {
   const { mes } = await searchParams;
-  const monthRef = mes ?? currentMonthRef();
+  const monthRef = mes && /^\d{4}-\d{2}$/.test(mes) ? mes : currentMonthRef();
   const [year, month] = monthRef.split("-").map(Number);
   const today = todayISO();
 
-  const monthTasks = await db.query.tasks.findMany({
-    where: isNotNull(tasks.dueDate),
-    with: { company: true },
-  });
-  const monthDeliverables = await db.query.deliverables.findMany({
-    where: and(isNotNull(deliverables.deadline), eq(deliverables.monthRef, monthRef)),
-    with: { company: true },
-  });
+  const [monthTasks, monthDeliverables, companies] = await Promise.all([
+    db.query.tasks.findMany({
+      where: isNotNull(tasks.dueDate),
+      with: { company: true },
+    }),
+    db.query.deliverables.findMany({
+      where: and(isNotNull(deliverables.deadline), eq(deliverables.monthRef, monthRef)),
+      with: { company: true },
+    }),
+    getActiveCompanies(),
+  ]);
 
-  type Event = { label: string; color: string; kind: "tarefa" | "entrega"; done: boolean };
-  const events = new Map<string, Event[]>();
-  const push = (date: string, e: Event) => {
+  const events = new Map<string, CalendarEvent[]>();
+  const push = (date: string, e: CalendarEvent) => {
     if (!date.startsWith(monthRef)) return;
     const list = events.get(date) ?? [];
     list.push(e);
@@ -47,8 +49,9 @@ export default async function CalendarioPage({
   for (const t of monthTasks) {
     if (t.dueDate)
       push(t.dueDate, {
+        id: t.id,
         label: t.title,
-        color: t.company?.color ?? "#71717a",
+        color: t.company?.color ?? "#8E8F98",
         kind: "tarefa",
         done: t.status === "CONCLUIDA",
       });
@@ -56,6 +59,7 @@ export default async function CalendarioPage({
   for (const d of monthDeliverables) {
     if (d.deadline)
       push(d.deadline, {
+        id: d.id,
         label: `${d.title} (${d.deliveredQty}/${d.plannedQty})`,
         color: d.company.color,
         kind: "entrega",
@@ -83,103 +87,55 @@ export default async function CalendarioPage({
   ];
   while (cells.length % 7 !== 0) cells.push(null);
 
-  return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-display text-[24px] font-extrabold tracking-[-0.025em]">Calendário</h1>
-          <p className="mt-1 text-sm text-ink-muted">
-            Tarefas e prazos de entrega no mês
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Link
-            href={`/calendario?mes=${shiftMonth(monthRef, -1)}`}
-            className="rounded-lg border border-border bg-paper p-2 hover:bg-black/[0.04]"
-            aria-label="Mês anterior"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </Link>
-          <span className="min-w-36 text-center text-sm font-semibold">
-            {monthLabel(monthRef)}
-          </span>
-          <Link
-            href={`/calendario?mes=${shiftMonth(monthRef, 1)}`}
-            className="rounded-lg border border-border bg-paper p-2 hover:bg-black/[0.04]"
-            aria-label="Próximo mês"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </Link>
-        </div>
-      </header>
+  const total = [...events.values()].reduce((n, l) => n + l.length, 0);
+  const marcas = new Map<string, string>();
+  for (const t of monthTasks)
+    if (t.dueDate?.startsWith(monthRef)) marcas.set(t.company?.name ?? "Pessoal", t.company?.color ?? "#8E8F98");
+  for (const d of monthDeliverables) marcas.set(d.company.name, d.company.color);
 
-      <Card>
-        <CardContent className="p-3 md:p-4">
-          <div className="grid grid-cols-7 gap-1">
-            {WEEKDAYS.map((d) => (
-              <div
-                key={d}
-                className="px-1 py-2 text-center text-[11px] font-medium text-ink-faint"
-              >
-                {d}
-              </div>
+  return (
+    <div className="page">
+      <Hero
+        eyebrow={total ? `${total} ${total === 1 ? "item" : "itens"} no mês` : "Mês livre"}
+        title={monthLabel(monthRef).replace("/", " ")}
+        actions={
+          <>
+            {monthRef !== currentMonthRef() && (
+              <Button asChild variant="outline" className="h-[52px]">
+                <Link href="/calendario" prefetch={false}>
+                  Mês atual
+                </Link>
+              </Button>
+            )}
+            <div className="setas">
+              <Link href={`/calendario?mes=${shiftMonth(monthRef, -1)}`} aria-label="Mês anterior" scroll={false}>
+                <ChevronLeft className="h-6 w-6" />
+              </Link>
+              <Link href={`/calendario?mes=${shiftMonth(monthRef, 1)}`} aria-label="Próximo mês" scroll={false}>
+                <ChevronRight className="h-6 w-6" />
+              </Link>
+            </div>
+          </>
+        }
+      >
+        {marcas.size > 0 && (
+          <p className="legenda mt-5">
+            {[...marcas].map(([nome, cor]) => (
+              <span key={nome}>
+                <i style={{ background: cor, boxShadow: "0 0 0 2px #15161A" }} />
+                {nome}
+              </span>
             ))}
-            {cells.map((day, i) => {
-              const dateISO =
-                day !== null
-                  ? `${monthRef}-${String(day).padStart(2, "0")}`
-                  : null;
-              const dayEvents = dateISO ? events.get(dateISO) ?? [] : [];
-              const isToday = dateISO === today;
-              return (
-                <div
-                  key={i}
-                  className={cn(
-                    "min-h-20 rounded-lg border border-transparent p-1.5 md:min-h-24",
-                    day !== null && "border-border/60 bg-paper",
-                    isToday && "border-coral bg-attention-bg"
-                  )}
-                >
-                  {day !== null && (
-                    <>
-                      <span
-                        className={cn(
-                          "text-xs font-medium tabular-nums",
-                          isToday
-                            ? "flex h-5 w-5 items-center justify-center rounded-full bg-navy text-[11px] text-white"
-                            : "text-ink-muted"
-                        )}
-                      >
-                        {day}
-                      </span>
-                      <div className="mt-1 flex flex-col gap-0.5">
-                        {dayEvents.slice(0, 5).map((e, j) => (
-                          <div
-                            key={j}
-                            title={`${e.kind === "entrega" ? "Entrega" : "Tarefa"}: ${e.label}`}
-                            className={cn(
-                              "truncate rounded px-1 py-0.5 text-[10px] font-medium leading-tight text-white",
-                              e.done && "opacity-50 line-through"
-                            )}
-                            style={{ backgroundColor: e.color }}
-                          >
-                            {e.label}
-                          </div>
-                        ))}
-                        {dayEvents.length > 5 && (
-                          <span className="px-1 text-[10px] text-ink-muted">
-                            +{dayEvents.length - 5}
-                          </span>
-                        )}
-                      </div>
-                    </>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </CardContent>
-      </Card>
+          </p>
+        )}
+      </Hero>
+      <MonthBoard
+        monthRef={monthRef}
+        cells={cells}
+        events={Object.fromEntries(events)}
+        today={today}
+        companies={companies.map((c) => ({ id: c.id, name: c.name }))}
+      />
     </div>
   );
 }

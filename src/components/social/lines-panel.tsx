@@ -55,7 +55,7 @@ export function LinesPanel({
       </div>
       {loose.length > 0 && (
         <section className="rounded-xl border border-border bg-paper p-4">
-          <h3 className="mb-2 text-[13px] font-semibold">Ideias sem linha</h3>
+          <h3 className="mb-2 text-[14.5px] font-semibold">Ideias sem linha</h3>
           <div className="flex flex-col gap-2">
             {loose.map((i) => (
               <IdeaRow key={i.id} idea={i} today={today} />
@@ -94,8 +94,8 @@ function LineCard({
       <div className="flex flex-1 flex-col gap-3 p-4">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <h3 className="font-display text-[15px] font-semibold leading-tight">{l.name}</h3>
-            <p className="mt-0.5 text-[12px] text-ink-muted">
+            <h3 className="font-display text-[17px] font-semibold leading-tight">{l.name}</h3>
+            <p className="mt-0.5 text-[13.5px] text-ink-muted">
               {l.active ? l.frequency ?? "Sem frequência definida" : "Inativa"}
             </p>
           </div>
@@ -104,23 +104,23 @@ function LineCard({
           </Button>
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <div className="rounded-md bg-black/[0.03] px-2.5 py-2">
+          <div className="rounded-md bg-ink/[0.03] px-2.5 py-2">
             <p className="font-display text-[20px] font-extrabold tabular-nums leading-none">{count.month}</p>
-            <p className="mt-1 text-[11.5px] text-ink-muted">posts no mês</p>
+            <p className="mt-1 text-[13px] text-ink-muted">posts no mês</p>
           </div>
-          <div className="rounded-md bg-black/[0.03] px-2.5 py-2">
+          <div className="rounded-md bg-ink/[0.03] px-2.5 py-2">
             <p className="font-display text-[20px] font-extrabold tabular-nums leading-none">{count.next30}</p>
-            <p className="mt-1 text-[11.5px] text-ink-muted">nos próximos 30 dias</p>
+            <p className="mt-1 text-[13px] text-ink-muted">nos próximos 30 dias</p>
           </div>
         </div>
         {l.objective && (
-          <p className="text-[12.5px] leading-relaxed">
+          <p className="text-[14px] leading-relaxed">
             <span className="font-semibold">Objetivo: </span>
             {l.objective}
           </p>
         )}
         {l.scope && (
-          <p className="text-[12.5px] leading-relaxed text-ink-muted">
+          <p className="text-[14px] leading-relaxed text-ink-muted">
             <span className="font-semibold text-ink">O que entra: </span>
             {l.scope}
           </p>
@@ -128,7 +128,7 @@ function LineCard({
         {l.formats.length > 0 && (
           <div className="flex flex-wrap gap-1">
             {l.formats.map((f) => (
-              <span key={f} className="rounded border border-border-strong px-1.5 py-0.5 text-[11px] text-ink-muted">
+              <span key={f} className="rounded border border-border-strong px-1.5 py-0.5 text-[12.5px] text-ink-muted">
                 {f}
               </span>
             ))}
@@ -137,8 +137,8 @@ function LineCard({
 
         <div className="mt-1 border-t border-border pt-3">
           <div className="mb-2 flex items-center justify-between">
-            <p className="text-[12.5px] font-semibold">Ideias ({ideas.length})</p>
-            <button type="button" onClick={() => setGen(!gen)} className="cursor-pointer text-[12px] font-medium text-navy underline underline-offset-2">
+            <p className="text-[14px] font-semibold">Ideias ({ideas.length})</p>
+            <button type="button" onClick={() => setGen(!gen)} className="cursor-pointer text-[13.5px] font-medium text-navy underline underline-offset-2">
               {gen ? "Fechar" : "Mais ideias"}
             </button>
           </div>
@@ -152,7 +152,7 @@ function LineCard({
                     </option>
                   ))}
                 </Select>
-                <Input value={hint} onChange={(e) => setHint(e.target.value)} placeholder="Direção (opcional)" className="h-8 text-[12.5px]" />
+                <Input value={hint} onChange={(e) => setHint(e.target.value)} placeholder="Direção (opcional)" className="h-8 text-[14px]" />
               </div>
               <div className="flex flex-wrap gap-2">
                 {aiEnabled && (
@@ -186,7 +186,7 @@ function LineCard({
             {ideas.slice(0, 8).map((i) => (
               <IdeaRow key={i.id} idea={i} today={today} />
             ))}
-            {!ideas.length && <p className="text-[12px] text-ink-faint">Sem ideias guardadas.</p>}
+            {!ideas.length && <p className="text-[13.5px] text-ink-faint">Sem ideias guardadas.</p>}
           </div>
         </div>
       </div>
@@ -199,10 +199,10 @@ function IdeaRow({ idea: i, today }: { idea: IdeaData; today: string }) {
   const { pending, msg, run } = useAction();
   return (
     <div className={cn("rounded-md border p-2.5", i.status === "aprovada" ? "border-navy/30 bg-navy/[0.03]" : "border-border")}>
-      <p className="text-[13px] font-medium leading-snug">{i.title}</p>
-      {i.hook && <p className="mt-0.5 text-[12px] italic text-ink-muted">“{i.hook}”</p>}
+      <p className="text-[14.5px] font-medium leading-snug">{i.title}</p>
+      {i.hook && <p className="mt-0.5 text-[13.5px] italic text-ink-muted">“{i.hook}”</p>}
       {(i.format || i.details) && (
-        <p className="mt-1 text-[12px] text-ink-muted">
+        <p className="mt-1 text-[13.5px] text-ink-muted">
           {i.format ? <span className="font-medium text-ink">{i.format}. </span> : null}
           {i.details}
         </p>
@@ -210,25 +210,25 @@ function IdeaRow({ idea: i, today }: { idea: IdeaData; today: string }) {
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
         {date === null ? (
           <>
-            <Button variant="outline" size="sm" className="h-7 px-2 text-[12px]" disabled={pending} onClick={() => setDate(today)}>
+            <Button variant="outline" size="sm" className="h-7 px-2 text-[13.5px]" disabled={pending} onClick={() => setDate(today)}>
               <CalendarPlus className="h-3.5 w-3.5" /> Calendário
             </Button>
             {i.status !== "aprovada" && (
-              <Button variant="ghost" size="sm" className="h-7 px-2 text-[12px]" disabled={pending} onClick={() => run(() => setIdeaStatusAction(i.id, "aprovada"))}>
+              <Button variant="ghost" size="sm" className="h-7 px-2 text-[13.5px]" disabled={pending} onClick={() => run(() => setIdeaStatusAction(i.id, "aprovada"))}>
                 <Check className="h-3.5 w-3.5" /> Guardar
               </Button>
             )}
-            <Button variant="ghost" size="sm" className="h-7 px-2 text-[12px]" disabled={pending} onClick={() => run(() => setIdeaStatusAction(i.id, "descartada"))}>
+            <Button variant="ghost" size="sm" className="h-7 px-2 text-[13.5px]" disabled={pending} onClick={() => run(() => setIdeaStatusAction(i.id, "descartada"))}>
               <X className="h-3.5 w-3.5" /> Descartar
             </Button>
           </>
         ) : (
           <>
-            <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="h-7 w-40 text-[12px]" aria-label="Data do post" />
-            <Button size="sm" className="h-7 px-2 text-[12px]" disabled={pending || !date} onClick={() => run(() => ideaToPostAction(i.id, date))}>
+            <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="h-7 w-40 text-[13.5px]" aria-label="Data do post" />
+            <Button size="sm" className="h-7 px-2 text-[13.5px]" disabled={pending || !date} onClick={() => run(() => ideaToPostAction(i.id, date))}>
               Criar post
             </Button>
-            <Button variant="ghost" size="sm" className="h-7 px-2 text-[12px]" onClick={() => setDate(null)}>
+            <Button variant="ghost" size="sm" className="h-7 px-2 text-[13.5px]" onClick={() => setDate(null)}>
               Cancelar
             </Button>
           </>
@@ -283,7 +283,7 @@ function LineDialog({ line, nextPosition, onClose }: { line: LineData | null; ne
               <Label htmlFor="ln-freq">Frequência</Label>
               <Input id="ln-freq" value={f.frequencia} onChange={(e) => setF({ ...f, frequencia: e.target.value })} placeholder="2 posts por semana" />
             </div>
-            <label className="flex items-end gap-2 pb-2 text-[13px]">
+            <label className="flex items-end gap-2 pb-2 text-[14.5px]">
               <input type="checkbox" checked={f.ativa} onChange={(e) => setF({ ...f, ativa: e.target.checked })} />
               Linha ativa
             </label>

@@ -5,8 +5,8 @@
  */
 import { money } from "@/lib/finance";
 
-export const SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac"] as const;
-const GRID = "#ece8df";
+export const SERIES = ["#d6336c", "#ff8a5b", "#25c287", "#ffc43a", "#74a9ff"] as const;
+const GRID = "var(--border)";
 const AXIS = "var(--ink-faint)";
 
 const day = (iso: string) => Date.parse(iso + "T00:00:00Z") / 86_400_000;
@@ -77,7 +77,7 @@ export function BreakevenChart({
         Investimento {money(target)}
       </text>
       <path d={area} fill="url(#be-fill)" />
-      <path d={line} fill="none" stroke={SERIES[0]} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+      <path d={line} className="traca" pathLength={1} fill="none" stroke={SERIES[0]} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
       {projecting && (
         <>
           <line x1={sx(last.date)} y1={sy(last.value)} x2={sx(end)} y2={sy(target)}
@@ -88,7 +88,7 @@ export function BreakevenChart({
         </>
       )}
       <circle cx={sx(last.date)} cy={sy(last.value)} r="5" fill={SERIES[0]} stroke="var(--paper)" strokeWidth="2" />
-      <text x={sx(last.date) + (projecting ? 10 : -10)} y={sy(last.value) - 10}
+      <text x={sx(last.date) + (projecting ? 10 : -10)} y={sy(last.value) + (projecting ? 18 : -10)}
         textAnchor={projecting ? "start" : "end"} fontSize="12" fontWeight="600" fill="var(--ink)">
         {money(last.value)}
       </text>
@@ -126,7 +126,7 @@ export function DailyBars({ data }: { data: { date: string; units: number }[] })
         return (
           <g key={d.date}>
             {d.units > 0 && (
-              <path fill={SERIES[0]}
+              <path className="sobe" style={{ animationDelay: `${350 + i * 30}ms` }} fill={SERIES[0]}
                 d={`M${x},${sy(0)}V${y + r}Q${x},${y} ${x + r},${y}H${x + bw - r}Q${x + bw},${y} ${x + bw},${y + r}V${sy(0)}Z`} />
             )}
             <rect x={L + i * slot} y={T} width={slot} height={H - T - B} fill="transparent">
@@ -161,16 +161,16 @@ export function SplitBar({
   const base = Math.max(total ?? sum, sum, 0.0001);
   const rest = total !== undefined ? Math.max(total - sum, 0) : 0;
   const shown = parts.filter((p) => p.value > 0).map((p, i) => ({ ...p, color: p.color ?? SERIES[i % SERIES.length] }));
-  const all = rest > 0 && restLabel ? [...shown, { label: restLabel, value: rest, color: "#e2ddd2" }] : shown;
+  const all = rest > 0 && restLabel ? [...shown, { label: restLabel, value: rest, color: "var(--border-strong)" }] : shown;
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex h-7 w-full gap-[2px] overflow-hidden rounded-md">
+      <div className="cresce flex h-8 w-full gap-[2px] overflow-hidden rounded-xl">
         {all.map((p) => (
           <div key={p.label} className="h-full first:rounded-l-md last:rounded-r-md" title={`${p.label}: ${format(p.value)}`}
             style={{ width: `${(p.value / base) * 100}%`, backgroundColor: p.color }} />
         ))}
       </div>
-      <ul className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-[12.5px]">
+      <ul className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-[14px]">
         {all.map((p) => (
           <li key={p.label} className="flex items-center gap-2">
             <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ backgroundColor: p.color }} />
@@ -190,11 +190,11 @@ export function BarList({ rows, unit = "" }: { rows: { label: string; value: num
   return (
     <ul className="flex flex-col gap-2">
       {rows.map((r) => (
-        <li key={r.label} className="grid grid-cols-[minmax(0,7.5rem)_1fr_2.5rem] items-center gap-2.5 text-[12.5px]"
+        <li key={r.label} className="grid grid-cols-[minmax(0,7.5rem)_1fr_2.5rem] items-center gap-2.5 text-[14px]"
           title={`${r.label}: ${r.value}${unit}`}>
           <span className="truncate text-ink-muted">{r.label}</span>
-          <span className="h-2.5 rounded-r-[4px] bg-black/[0.04]">
-            <span className="block h-full rounded-r-[4px]" style={{ width: `${(r.value / max) * 100}%`, backgroundColor: SERIES[0] }} />
+          <span className="h-2.5 rounded-full bg-ink/[0.04]">
+            <span className="cresce block h-full rounded-full" style={{ width: `${(r.value / max) * 100}%`, backgroundColor: SERIES[0] }} />
           </span>
           <span className="text-right tabular-nums font-medium text-ink">{r.value}{unit}</span>
         </li>

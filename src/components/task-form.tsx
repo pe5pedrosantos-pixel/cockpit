@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Pencil, Plus } from "lucide-react";
-import { createTask, updateTask } from "@/lib/actions/tasks";
+import { Pencil, Plus, Trash2 } from "lucide-react";
+import { createTask, deleteTask, updateTask } from "@/lib/actions/tasks";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Input, Label, Select, Textarea } from "@/components/ui/input";
@@ -21,12 +21,14 @@ export function TaskFormDialog({
   companies,
   initial,
   defaultCompanyId,
+  defaultDue,
   trigger = "button",
 }: {
   companies: { id: number; name: string }[];
   initial?: TaskFormData;
   defaultCompanyId?: number;
-  trigger?: "button" | "icon";
+  defaultDue?: string;
+  trigger?: "button" | "icon" | React.ReactElement;
 }) {
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -43,7 +45,9 @@ export function TaskFormDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        {trigger === "button" ? (
+        {typeof trigger === "object" ? (
+          trigger
+        ) : trigger === "button" ? (
           <Button size="sm">
             <Plus className="h-4 w-4" /> Nova tarefa
           </Button>
@@ -88,7 +92,7 @@ export function TaskFormDialog({
                 id="t-due"
                 name="dueDate"
                 type="date"
-                defaultValue={initial?.dueDate ?? ""}
+                defaultValue={initial?.dueDate ?? defaultDue ?? ""}
               />
             </div>
           </div>
@@ -131,9 +135,27 @@ export function TaskFormDialog({
             />
           </div>
 
-          <Button type="submit" disabled={isPending}>
-            {isPending ? "Salvando…" : "Salvar"}
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button type="submit" disabled={isPending} className="flex-1">
+              {isPending ? "Salvando…" : "Salvar"}
+            </Button>
+            {isEdit && (
+              <Button
+                type="button"
+                variant="subtle"
+                disabled={isPending}
+                onClick={() => {
+                  if (confirm(`Excluir "${initial!.title}"?`))
+                    startTransition(async () => {
+                      await deleteTask(initial!.id!);
+                      setOpen(false);
+                    });
+                }}
+              >
+                <Trash2 className="h-4 w-4" /> Excluir
+              </Button>
+            )}
+          </div>
         </form>
       </DialogContent>
     </Dialog>

@@ -4,25 +4,23 @@ import { useActionState } from "react";
 import { loginAction } from "@/lib/actions/auth-actions";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
-import { Wordmark } from "@/components/wordmark";
+import { BrandPanel } from "@/components/wordmark";
 
 export default function LoginPage() {
   const [state, formAction, pending] = useActionState(loginAction, undefined);
 
   return (
-    <main className="grid min-h-screen md:grid-cols-[1fr_1.1fr]">
+    <main className="grid min-h-screen gap-3.5 p-3.5 max-md:grid-rows-[auto_1fr] md:grid-cols-[1fr_1.1fr]">
       {/* Campo da marca */}
-      <div className="flex items-center justify-center bg-sidebar px-8 py-14 md:py-8">
-        <Wordmark tone="light" size="lg" tagline="Vendas e entregas" />
-      </div>
+      <BrandPanel />
 
       {/* Entrada */}
       <div className="flex items-center justify-center px-6 py-12">
-        <div className="w-full max-w-[19rem]">
-          <h1 className="font-display text-[22px] font-extrabold tracking-[-0.02em]">
+        <div className="w-full max-w-[21rem]">
+          <h1 className="font-display text-[36px] font-extrabold leading-none tracking-[-0.045em]">
             Entrar
           </h1>
-          <p className="mt-1.5 text-[13.5px] text-ink-muted">
+          <p className="mt-1.5 text-[15px] text-ink-muted">
             Seu comercial, suas entregas e seus prazos em uma tela.
           </p>
 
@@ -51,12 +49,12 @@ export default function LoginPage() {
             </div>
 
             {state?.error && (
-              <p className="rounded-md bg-attention-bg px-3 py-2 text-[13px] text-coral">
+              <p className="rounded-md bg-attention-bg px-3 py-2 text-[14.5px] text-coral">
                 {state.error}
               </p>
             )}
 
-            <Button type="submit" variant="coral" disabled={pending} className="mt-1">
+            <Button type="submit" disabled={pending} className="mt-1">
               {pending ? "Entrando…" : "Entrar"}
             </Button>
           </form>

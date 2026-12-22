@@ -93,3 +93,11 @@ export async function setTaskStatus(
     .where(eq(tasks.id, id));
   revalidateAll();
 }
+
+/** Muda só o prazo (arrastar no calendário). */
+export async function setTaskDue(id: number, dueDate: string) {
+  await requireAuth();
+  const day = z.iso.date().parse(dueDate);
+  await db.update(tasks).set({ dueDate: day }).where(eq(tasks.id, id));
+  revalidateAll();
+}

@@ -65,8 +65,8 @@ export function DealDetail({
           {children}
         </button>
       </DialogTrigger>
-      <DialogContent title={deal.title} className="max-w-xl">
-        <p className="-mt-3 mb-4 text-[12.5px] text-ink-muted">
+      <DialogContent title={deal.title} side>
+        <p className="-mt-3 mb-4 text-[14px] text-ink-muted">
           {[deal.orgName, deal.personName, deal.stageName, deal.ownerName]
             .filter(Boolean)
             .join(", ")}
@@ -81,7 +81,7 @@ export function DealDetail({
                 href={deal.pipedriveUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 px-2 text-[12.5px] text-ink-muted hover:text-coral"
+                className="inline-flex items-center gap-1 px-2 text-[14px] text-ink-muted hover:text-coral"
               >
                 Abrir no Pipedrive <ExternalLink className="h-3 w-3" />
               </a>
@@ -91,11 +91,11 @@ export function DealDetail({
 
         <div className="flex flex-col gap-4">
           <section className="flex flex-col gap-2">
-            <h3 className="text-[13px] font-semibold">Em aberto</h3>
+            <h3 className="text-[14.5px] font-semibold">Em aberto</h3>
             {acts === null ? (
-              <p className="text-[13px] text-ink-muted">Carregando…</p>
+              <p className="text-[14.5px] text-ink-muted">Carregando…</p>
             ) : openActs.length === 0 ? (
-              <p className="text-[13px] text-ink-muted">
+              <p className="text-[14.5px] text-ink-muted">
                 Nenhuma atividade aberta. Este negócio está sem próximo passo.
               </p>
             ) : (
@@ -104,7 +104,7 @@ export function DealDetail({
           </section>
           {doneActs.length > 0 && (
             <section className="flex flex-col gap-2">
-              <h3 className="text-[13px] font-semibold text-ink-muted">Concluídas</h3>
+              <h3 className="text-[14.5px] font-semibold text-ink-muted">Concluídas</h3>
               <CrmActivityList activities={doneActs.slice(0, 8)} showDeal={false} />
             </section>
           )}

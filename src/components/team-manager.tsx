@@ -21,11 +21,11 @@ function LinkBox({ link }: { link: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="flex flex-col gap-1.5 rounded-lg border border-border bg-cream px-3 py-2.5">
-      <p className="text-[12px] text-ink-muted">
+      <p className="text-[13.5px] text-ink-muted">
         Link de acesso (vale 7 dias, uso único). Mande para a pessoa: ela mesma cria a senha.
       </p>
       <div className="flex items-center gap-2">
-        <Input readOnly value={link} onFocus={(e) => e.currentTarget.select()} className="font-mono text-[12px]" />
+        <Input readOnly value={link} onFocus={(e) => e.currentTarget.select()} className="font-mono text-[13.5px]" />
         <Button
           type="button"
           size="sm"
@@ -51,8 +51,8 @@ export function TeamManager({ members }: { members: Member[] }) {
 
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-[12.5px] text-ink-muted">
-        Colaboradores veem Dashboard, funis, entregas, tarefas, calendário e cadastros. ERP e Integrações ficam só com você.
+      <p className="text-[14px] text-ink-muted">
+        Colaboradores veem Hoje, funis, clientes, entregas, social, tarefas, calendário e cadastros. Financeiro, Livro e Integrações ficam só com você.
       </p>
       {members.map((m) => (
         <div key={m.id} className="flex flex-col gap-2 rounded-lg border border-border px-3 py-2.5">
@@ -141,7 +141,7 @@ export function TeamManager({ members }: { members: Member[] }) {
         </div>
       )}
       {link?.id === "new" && <LinkBox link={link.url} />}
-      {msg && <p className="text-[12.5px] text-ink-muted">{msg}</p>}
+      {msg && <p className="text-[14px] text-ink-muted">{msg}</p>}
     </div>
   );
 }

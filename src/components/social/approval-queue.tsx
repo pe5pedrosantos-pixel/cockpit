@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 import { PostDialog } from "@/components/social/post-dialog";
 import { MediaGallery } from "@/components/social/media-gallery";
-import { BgSwatch, Empty, Feedback, LineDot, PostStatusBadge, useAction } from "@/components/social/bits";
+import { BgSwatch, Feedback, LineDot, PostStatusBadge, useAction } from "@/components/social/bits";
 import type { LineData, PostData } from "@/components/social/types";
 import { cn } from "@/lib/utils";
 
@@ -36,17 +36,18 @@ export function ApprovalQueue({
   const open = all.find((p) => p.id === openId) ?? null;
 
   if (!waiting.length && !adjusting.length) {
-    return <Empty>Nada esperando o seu OK. Quando o agente terminar uma peça, ela aparece aqui.</Empty>;
+    return null;
   }
 
   const toggle = (id: number) =>
     setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3.5">
+      {waiting.length > 0 && <h2 className="titulo px-1">A fila em lista</h2>}
       {waiting.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-paper px-3 py-2.5">
-          <label className="flex items-center gap-2 text-[13px]">
+        <div className="flex flex-wrap items-center gap-2 rounded-lg bg-paper px-4 py-2.5">
+          <label className="flex items-center gap-2 text-[14.5px]">
             <input
               type="checkbox"
               checked={selected.length === waiting.length}
@@ -55,7 +56,6 @@ export function ApprovalQueue({
             Selecionar todos ({waiting.length})
           </label>
           <Button
-            variant="coral"
             size="sm"
             className="ml-auto"
             disabled={pending || !selected.length}
@@ -80,7 +80,7 @@ export function ApprovalQueue({
 
       {adjusting.length > 0 && (
         <>
-          <h3 className="mt-2 text-[12.5px] font-semibold text-ink-muted">Em ajuste com o agente</h3>
+          <h3 className="mt-2 text-[14px] font-semibold text-ink-muted">Em ajuste com o agente</h3>
           {adjusting.map((p) => (
             <QueueCard key={p.id} post={p} line={lines.find((l) => l.slug === p.lineSlug)} onOpen={() => setOpenId(p.id)} />
           ))}
@@ -127,8 +127,8 @@ function QueueCard({
   return (
     <article
       className={cn(
-        "grid gap-4 rounded-xl border bg-paper p-4 md:grid-cols-[15rem_1fr]",
-        selected ? "border-coral" : "border-border"
+        "grid gap-5 rounded-xl border-2 bg-paper p-5 md:grid-cols-[13rem_1fr]",
+        selected ? "border-area" : "border-transparent"
       )}
     >
       <div className="flex flex-col gap-2">
@@ -139,12 +139,12 @@ function QueueCard({
           <MediaGallery media={p.media} title={p.title} bg={p.background} size="sm" />
         )}
         {p.media.length === 0 && (
-          <button type="button" onClick={onOpen} className="cursor-pointer text-left text-[11.5px] text-ink-muted underline underline-offset-2">
+          <button type="button" onClick={onOpen} className="cursor-pointer text-left text-[13px] text-ink-muted underline underline-offset-2">
             Sem arte ainda · anexar
           </button>
         )}
         {p.artUrl && (
-          <a href={p.artUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[12px] font-medium text-navy underline underline-offset-2">
+          <a href={p.artUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[13.5px] font-medium text-navy underline underline-offset-2">
             Abrir a arte <ExternalLink className="h-3 w-3" />
           </a>
         )}
@@ -153,7 +153,7 @@ function QueueCard({
       <div className="flex min-w-0 flex-col gap-2.5">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="flex items-center gap-2 text-[12px] text-ink-muted">
+            <p className="flex items-center gap-2 text-[13.5px] text-ink-muted">
               {onToggle && (
                 <input type="checkbox" checked={!!selected} onChange={onToggle} aria-label={`Selecionar ${p.title}`} />
               )}
@@ -163,21 +163,21 @@ function QueueCard({
               <LineDot line={line} /> {line?.name ?? "Sem linha"}
               <BgSwatch value={p.background} />
             </p>
-            <button type="button" onClick={onOpen} className="mt-1 cursor-pointer text-left font-display text-[16px] font-semibold leading-snug hover:underline">
+            <button type="button" onClick={onOpen} className="mt-1 cursor-pointer text-left font-display text-[18px] font-semibold leading-snug hover:underline">
               {p.title}
             </button>
-            {p.format && <p className="text-[12px] text-ink-muted">{p.format}</p>}
+            {p.format && <p className="text-[13.5px] text-ink-muted">{p.format}</p>}
           </div>
           <PostStatusBadge status={p.status} />
         </div>
 
-        {p.pending && <p className="rounded-md bg-black/[0.035] px-2.5 py-1.5 text-[12px]">Pendência: {p.pending}</p>}
+        {p.pending && <p className="rounded-md bg-ink/[0.035] px-2.5 py-1.5 text-[13.5px]">Pendência: {p.pending}</p>}
         {p.status === "ajuste" && p.adjustRequest && (
-          <p className="rounded-md bg-black/[0.035] px-2.5 py-1.5 text-[12px]">Seu ajuste: {p.adjustRequest}</p>
+          <p className="rounded-md bg-ink/[0.035] px-2.5 py-1.5 text-[13.5px]">Seu ajuste: {p.adjustRequest}</p>
         )}
 
         <div>
-          <div className="flex gap-4 border-b border-border text-[12.5px]">
+          <div className="flex gap-4 border-b border-border text-[14px]">
             {(["linkedin", "instagram"] as const)
               .filter((n) => p.networks.includes(n))
               .map((n) => (
@@ -195,14 +195,14 @@ function QueueCard({
               ))}
             {time && <span className="ml-auto pb-1.5 text-ink-muted">às {time}</span>}
           </div>
-          <p className="mt-2 max-h-48 overflow-y-auto whitespace-pre-line text-[13px] leading-relaxed text-ink">
+          <p className="mt-2 max-h-48 overflow-y-auto whitespace-pre-line text-[14.5px] leading-relaxed text-ink">
             {caption || <span className="text-ink-faint">Sem legenda ainda.</span>}
           </p>
         </div>
 
         {waiting && (
           <div className="flex flex-wrap gap-2 pt-1">
-            <Button variant="coral" size="sm" disabled={pending} onClick={() => run(() => approvePostsAction([p.id]))}>
+            <Button size="sm" disabled={pending} onClick={() => run(() => approvePostsAction([p.id]))}>
               <Check className="h-3.5 w-3.5" /> Aprovar
             </Button>
             <Button variant="outline" size="sm" disabled={pending} onClick={() => setAdjust(adjust === null ? "" : null)}>

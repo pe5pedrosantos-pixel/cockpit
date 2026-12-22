@@ -49,7 +49,7 @@ export function MediaGallery({
       <div
         className={cn(
           "flex aspect-[4/5] w-full items-end rounded-md border border-border-strong p-3 font-display font-semibold leading-snug",
-          size === "sm" ? "text-[12px]" : "text-[15px]",
+          size === "sm" ? "text-[13.5px]" : "text-[17px]",
           className
         )}
         style={{ backgroundColor: b?.hex ?? "#FFFFFF", color: b?.ink ?? "#0F1E3D" }}
@@ -64,7 +64,7 @@ export function MediaGallery({
   return (
     <div className={cn("flex flex-col gap-2", className)}>
       <div
-        className="relative overflow-hidden rounded-md border border-border bg-black/[0.04]"
+        className="relative overflow-hidden rounded-md border border-border bg-ink/[0.04]"
         onKeyDown={(e) => {
           if (e.key === "ArrowLeft") go(-1);
           if (e.key === "ArrowRight") go(1);
@@ -84,7 +84,7 @@ export function MediaGallery({
         ) : current.kind === "pdf" ? (
           <div className="flex aspect-[4/5] w-full flex-col">
             <object data={current.url} type="application/pdf" className="h-full w-full" aria-label={current.name ?? "PDF"}>
-              <a href={current.url} target="_blank" rel="noreferrer" className="flex h-full flex-col items-center justify-center gap-2 text-[13px] text-navy underline">
+              <a href={current.url} target="_blank" rel="noreferrer" className="flex h-full flex-col items-center justify-center gap-2 text-[14.5px] text-navy underline">
                 <FileText className="h-6 w-6" /> Abrir o PDF
               </a>
             </object>
@@ -99,7 +99,7 @@ export function MediaGallery({
             loading="lazy"
           />
         ) : (
-          <a href={current.url} target="_blank" rel="noreferrer" className="flex aspect-[4/5] w-full items-center justify-center text-[13px] text-navy underline">
+          <a href={current.url} target="_blank" rel="noreferrer" className="flex aspect-[4/5] w-full items-center justify-center text-[14.5px] text-navy underline">
             Abrir arquivo
           </a>
         )}
@@ -122,7 +122,7 @@ export function MediaGallery({
             >
               <ChevronRight className="h-4 w-4" />
             </button>
-            <span className="absolute right-2 top-2 rounded-full bg-navy/85 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-on-navy">
+            <span className="absolute right-2 top-2 rounded-full bg-navy/85 px-2 py-0.5 text-[12.5px] font-semibold tabular-nums text-on-navy">
               {index + 1}/{items.length}
             </span>
           </>
@@ -200,7 +200,7 @@ export function MediaManager({
 
   if (!storageEnabled) {
     return (
-      <p className="rounded-md border border-dashed border-border-strong px-3 py-2 text-[12.5px] text-ink-muted">
+      <p className="rounded-md border border-dashed border-border-strong px-3 py-2 text-[14px] text-ink-muted">
         Para guardar artes e vídeos aqui, conecte o Blob ao projeto na Vercel (Storage → Create → Blob).
       </p>
     );
@@ -248,14 +248,14 @@ export function MediaManager({
             <li key={m.id} className="flex w-[4.5rem] flex-col gap-1">
               <span className="relative block h-[5.5rem] w-full overflow-hidden rounded border border-border">
                 <Thumb m={m} />
-                <span className="absolute left-0.5 top-0.5 rounded bg-paper/90 px-1 text-[10px] font-semibold tabular-nums">{i + 1}</span>
+                <span className="absolute left-0.5 top-0.5 rounded bg-paper/90 px-1 text-[11.5px] font-semibold tabular-nums">{i + 1}</span>
               </span>
               <span className="flex items-center justify-between">
                 <button
                   type="button"
                   disabled={pending || i === 0}
                   onClick={() => run(() => moveMediaAction(m.id, -1))}
-                  className="cursor-pointer rounded p-0.5 text-ink-muted hover:bg-black/[0.05] disabled:opacity-30"
+                  className="cursor-pointer rounded p-0.5 text-ink-muted hover:bg-ink/[0.05] disabled:opacity-30"
                   aria-label={`Mover o arquivo ${i + 1} para antes`}
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
@@ -265,7 +265,7 @@ export function MediaManager({
                     type="button"
                     disabled={pending}
                     onClick={() => run(() => removeMediaAction(m.id), () => setConfirmId(null))}
-                    className="cursor-pointer rounded bg-coral px-1 text-[10px] font-semibold text-white"
+                    className="cursor-pointer rounded bg-coral px-1 text-[11.5px] font-semibold text-on-coral"
                   >
                     Remover
                   </button>
@@ -273,7 +273,7 @@ export function MediaManager({
                   <button
                     type="button"
                     onClick={() => setConfirmId(m.id)}
-                    className="cursor-pointer rounded p-0.5 text-ink-muted hover:bg-black/[0.05] hover:text-coral"
+                    className="cursor-pointer rounded p-0.5 text-ink-muted hover:bg-ink/[0.05] hover:text-coral"
                     aria-label={`Remover o arquivo ${i + 1}`}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -283,7 +283,7 @@ export function MediaManager({
                   type="button"
                   disabled={pending || i === media.length - 1}
                   onClick={() => run(() => moveMediaAction(m.id, 1))}
-                  className="cursor-pointer rounded p-0.5 text-ink-muted hover:bg-black/[0.05] disabled:opacity-30"
+                  className="cursor-pointer rounded p-0.5 text-ink-muted hover:bg-ink/[0.05] disabled:opacity-30"
                   aria-label={`Mover o arquivo ${i + 1} para depois`}
                 >
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -313,7 +313,7 @@ export function MediaManager({
             value={link}
             onChange={(e) => setLink(e.target.value)}
             placeholder="ou cole um link público (Drive, Canva...)"
-            className="h-8 text-[12.5px]"
+            className="h-8 text-[14px]"
             aria-label="Link do arquivo"
           />
           <Button
@@ -326,8 +326,8 @@ export function MediaManager({
           </Button>
         </div>
       </div>
-      {progress && <p className="text-[12px] tabular-nums text-ink-muted">{progress}</p>}
-      <p className="text-[11.5px] text-ink-faint">
+      {progress && <p className="text-[13.5px] tabular-nums text-ink-muted">{progress}</p>}
+      <p className="text-[13px] text-ink-faint">
         Imagens na ordem do carrossel, vídeo (MP4/MOV) ou PDF. Ficam guardados no cockpit, com link permanente.
       </p>
       <Feedback msg={msg} />

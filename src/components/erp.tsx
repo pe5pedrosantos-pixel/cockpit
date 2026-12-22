@@ -11,6 +11,7 @@ import {
   updateAmount,
   updateEntry,
 } from "@/lib/actions/finance";
+import { BalanceCurve } from "@/components/balance-curve";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Input, Label, Select, Textarea } from "@/components/ui/input";
@@ -89,7 +90,7 @@ function AmountCell({ entry }: { entry: EntryData }) {
       }}
       title="Clique para alterar o valor"
       className={cn(
-        "rounded px-1.5 py-0.5 text-right text-[13.5px] font-semibold tabular-nums text-ink decoration-dotted underline-offset-4 hover:bg-black/[0.04] hover:underline cursor-text",
+        "rounded px-1.5 py-0.5 text-right text-[15px] font-semibold tabular-nums text-ink decoration-dotted underline-offset-4 hover:bg-ink/[0.04] hover:underline cursor-text",
         pending && "opacity-50"
       )}
     >
@@ -109,7 +110,7 @@ function DeleteButton({ entry }: { entry: EntryData }) {
         if (window.confirm(`Apagar "${label}" de ${monthLabel(entry.monthRef)}?`))
           start(async () => void (await deleteEntry(entry.id)));
       }}
-      className="rounded p-1.5 text-ink-faint hover:bg-black/[0.05] hover:text-coral cursor-pointer"
+      className="rounded p-1.5 text-ink-faint hover:bg-ink/[0.05] hover:text-coral cursor-pointer"
       aria-label="Apagar lançamento"
     >
       <Trash2 className="h-3.5 w-3.5" />
@@ -128,7 +129,7 @@ function PaidToggle({ entry }: { entry: EntryData }) {
       onClick={() => start(async () => void (await setReceived(entry.id, !on)))}
       title={on ? "Desfazer" : out ? "Marcar como paga" : "Marcar como recebido"}
       className={cn(
-        "inline-flex w-fit items-center gap-1 rounded px-2 py-1 text-[12px] font-medium transition-colors cursor-pointer",
+        "inline-flex w-fit items-center gap-1 rounded px-2 py-1 text-[13.5px] font-medium transition-colors cursor-pointer",
         pending && "opacity-60",
         on
           ? out
@@ -163,7 +164,7 @@ export function EntriesTable({
   }
 
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-paper">
+    <div className="overflow-hidden rounded-[15px] bg-soft">
       {[...groups.entries()].map(([payer, list], gi) => (
         <div key={payer} className={cn(gi > 0 && "border-t border-border")}>
           <GroupHeader
@@ -185,12 +186,12 @@ export function EntriesTable({
 function GroupHeader({ label, dot, total, note }: { label: string; dot?: string; total: number; note?: string }) {
   return (
     <div className="flex items-center justify-between bg-cream/60 px-4 py-2">
-      <div className="flex items-center gap-2 text-[13px] font-semibold text-ink">
+      <div className="flex items-center gap-2 text-[14.5px] font-semibold text-ink">
         {dot && <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: dot }} />}
         {label}
-        {note && <span className="text-[11.5px] font-normal text-ink-faint">{note}</span>}
+        {note && <span className="text-[13px] font-normal text-ink-faint">{note}</span>}
       </div>
-      <span className="text-[12.5px] tabular-nums text-ink-muted">{money(total)}</span>
+      <span className="text-[14px] tabular-nums text-ink-muted">{money(total)}</span>
     </div>
   );
 }
@@ -204,8 +205,8 @@ function IncomeRow({ entry: e, names, nfDue }: { entry: EntryData; names: string
   return (
     <li className={cn(rowGrid, pending && "opacity-60")}>
       <div className="min-w-0">
-        <p className="truncate text-[13.5px] text-ink">{e.description || kindLabel(e.kind)}</p>
-        <p className="text-[11.5px] text-ink-faint">
+        <p className="truncate text-[15px] text-ink">{e.description || kindLabel(e.kind)}</p>
+        <p className="text-[13px] text-ink-faint">
           {kindLabel(e.kind)}
           {e.entity === "pf" ? ", pessoa física" : ""}
           {e.nfNumber ? `, NF ${e.nfNumber}` : ""}
@@ -217,7 +218,7 @@ function IncomeRow({ entry: e, names, nfDue }: { entry: EntryData; names: string
 
       <div className="flex flex-wrap items-center gap-2 sm:contents">
         {e.nfStatus === "nao_aplica" ? (
-          <span className="text-[12px] text-ink-faint">Sem NF</span>
+          <span className="text-[13.5px] text-ink-faint">Sem NF</span>
         ) : (
           <button
             type="button"
@@ -229,12 +230,12 @@ function IncomeRow({ entry: e, names, nfDue }: { entry: EntryData; names: string
             }
             title={e.nfStatus === "emitida" ? "Voltar para NF a emitir" : "Marcar NF como emitida"}
             className={cn(
-              "inline-flex w-fit items-center gap-1 rounded px-2 py-1 text-[12px] font-medium transition-colors cursor-pointer",
+              "inline-flex w-fit items-center gap-1 rounded px-2 py-1 text-[13.5px] font-medium transition-colors cursor-pointer",
               e.nfStatus === "emitida"
                 ? "bg-navy/10 text-navy hover:bg-navy/15"
                 : nfNeedsYou
                   ? "bg-attention-bg text-coral hover:bg-coral/15"
-                  : "bg-black/[0.05] text-ink-muted hover:bg-black/[0.08]"
+                  : "bg-ink/[0.05] text-ink-muted hover:bg-ink/[0.08]"
             )}
           >
             {e.nfStatus === "emitida" && <Check className="h-3 w-3" />}
@@ -271,7 +272,7 @@ export function OutflowsTable({ entries, names }: { entries: EntryData[]; names:
   ].filter((g) => g.list.length > 0);
 
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-paper">
+    <div className="overflow-hidden rounded-[15px] bg-soft">
       {groups.map((g, gi) => (
         <div key={g.key} className={cn(gi > 0 && "border-t border-border")}>
           <GroupHeader label={g.label} note={g.note} total={g.list.reduce((s, e) => s + e.amount, 0)} />
@@ -279,8 +280,8 @@ export function OutflowsTable({ entries, names }: { entries: EntryData[]; names:
             {g.list.map((e) => (
               <li key={e.id} className={rowGrid}>
                 <div className="min-w-0">
-                  <p className="truncate text-[13.5px] text-ink">{e.payer}</p>
-                  <p className="text-[11.5px] text-ink-faint">
+                  <p className="truncate text-[15px] text-ink">{e.payer}</p>
+                  <p className="text-[13px] text-ink-faint">
                     {kindLabel(e.kind)}
                     {e.description ? `, ${e.description}` : ""}
                   </p>
@@ -324,7 +325,7 @@ export function CopyOutflowsButton({ from, to }: { from: string; to: string }) {
         <Copy className="h-3.5 w-3.5" />
         {pending ? "Copiando…" : `Copiar contas de ${monthShort(from)}`}
       </Button>
-      {msg && <span className="text-[12px] text-ink-muted">{msg}</span>}
+      {msg && <span className="text-[13.5px] text-ink-muted">{msg}</span>}
     </span>
   );
 }
@@ -365,7 +366,7 @@ export function EntryDialog({
         {editing ? (
           <button
             type="button"
-            className="rounded p-1.5 text-ink-faint hover:bg-black/[0.05] hover:text-ink cursor-pointer"
+            className="rounded p-1.5 text-ink-faint hover:bg-ink/[0.05] hover:text-ink cursor-pointer"
             aria-label={`Editar ${noun}`}
           >
             <Pencil className="h-3.5 w-3.5" />
@@ -507,7 +508,7 @@ export function EntryDialog({
             <Label htmlFor={`${uid}-notes`}>Observações (opcional)</Label>
             <Textarea id={`${uid}-notes`} name="notes" rows={2} defaultValue={entry?.notes ?? ""} />
           </div>
-          {msg && <p className="text-[12.5px] text-coral">{msg}</p>}
+          {msg && <p className="text-[14px] text-coral">{msg}</p>}
           <Button type="submit" disabled={pending}>
             {pending ? "Salvando…" : editing ? "Salvar" : `Lançar ${noun}`}
           </Button>
@@ -551,9 +552,31 @@ export function BalanceCalculator({ balances, selected }: { balances: MonthBalan
   const uid = useId();
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="overflow-x-auto rounded-lg border border-border bg-paper">
-        <table className="w-full min-w-[640px] whitespace-nowrap text-[13px]">
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <label htmlFor={`${uid}-range`} className="font-semibold">
+          {simKind === "gasto" ? "E se entrar um gasto de" : "E se entrar mais"}{" "}
+          <span className="text-[20px] font-extrabold tracking-[-0.03em]">{money(sim)}</span> por mês?
+        </label>
+        <input
+          id={`${uid}-range`}
+          type="range"
+          min={0}
+          max={8000}
+          step={100}
+          value={Math.min(sim, 8000)}
+          onChange={(e) => setSimValue(e.target.value === "0" ? "" : e.target.value)}
+        />
+        <BalanceCurve
+          tone="painel"
+          months={months}
+          values={rows.map((r) => r.leftSim)}
+          base={simulating ? balances.map((b) => b.left) : undefined}
+          selected={selected}
+        />
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[640px] whitespace-nowrap text-[14.5px]">
           <thead>
             <tr className="border-b border-border text-ink-muted">
               <th className="px-4 py-2 text-left font-medium" />
@@ -602,7 +625,7 @@ export function BalanceCalculator({ balances, selected }: { balances: MonthBalan
         </table>
       </div>
 
-      <div className="grid gap-3 rounded-lg border border-border bg-paper p-4 sm:grid-cols-[1.1fr_1fr_1fr_1fr_1fr]">
+      <div className="grid gap-3 rounded-[15px] bg-soft p-4 sm:grid-cols-[1.1fr_1fr_1fr_1fr_1fr]">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${uid}-start`}>Saldo em conta hoje</Label>
           <Input
@@ -651,7 +674,7 @@ export function BalanceCalculator({ balances, selected }: { balances: MonthBalan
           </Select>
         </div>
       </div>
-      <p className="text-[12px] text-ink-faint">
+      <p className="text-[13.5px] text-ink-faint">
         A simulação não grava nada: serve para testar uma compra parcelada ou um contrato novo antes
         de lançar.
       </p>

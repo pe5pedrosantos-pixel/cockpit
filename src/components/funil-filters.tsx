@@ -39,7 +39,7 @@ export function FunilFilters({
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Select
-        className="h-8 w-auto text-xs"
+        className="w-auto"
         value={current.status ?? "open"}
         onChange={(e) => setParam("status", e.target.value)}
         aria-label="Status"
@@ -51,7 +51,7 @@ export function FunilFilters({
       </Select>
 
       <Select
-        className="h-8 w-auto text-xs"
+        className="w-auto"
         value={current.etapa ?? "all"}
         onChange={(e) => setParam("etapa", e.target.value)}
         aria-label="Etapa"
@@ -65,7 +65,7 @@ export function FunilFilters({
       </Select>
 
       <Select
-        className="h-8 w-auto text-xs"
+        className="w-auto"
         value={current.responsavel ?? "all"}
         onChange={(e) => setParam("responsavel", e.target.value)}
         aria-label="Responsável"
@@ -79,7 +79,7 @@ export function FunilFilters({
       </Select>
 
       <Select
-        className="h-8 w-auto text-xs"
+        className="w-auto"
         value={current.empresa ?? "all"}
         onChange={(e) => setParam("empresa", e.target.value)}
         aria-label="Empresa"
