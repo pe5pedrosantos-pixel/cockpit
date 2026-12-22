@@ -114,7 +114,11 @@ export function ClientNotices({ dados, isAdmin }: { dados: AvisosArtes; isAdmin:
       {isAdmin && (
         <section className="painel">
           <h2>Novo acesso de cliente</h2>
-          <p className="mb-3 text-ink-muted">O link não vai por e-mail: copie e mande você, pelo WhatsApp.</p>
+          <p className="mb-3 text-ink-muted">
+            {dados.email_pronto
+              ? "A pessoa recebe o convite por e-mail. O link também aparece aqui, para mandar pelo WhatsApp."
+              : "Com os e-mails desligados, o convite não sai sozinho: copie o link e mande pelo WhatsApp."}
+          </p>
           <form
             className="grid items-end gap-3 md:grid-cols-[1fr_1fr_1.3fr_auto]"
             onSubmit={(e) => {

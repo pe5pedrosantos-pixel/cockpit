@@ -158,7 +158,7 @@ export async function lembrarCliente(d: { cliente_id: string; entrega_id?: strin
 }
 
 export async function criarAcessoCliente(d: { cliente_id: string; nome: string; email: string } & Autor) {
-  return z.object({ link: z.url(), expira_em: z.string() }).parse(await call("/acessos", { body: d }));
+  return z.object({ link: z.url(), expira_em: z.string(), email_enviado: z.boolean().default(false) }).parse(await call("/acessos", { body: d }));
 }
 
 export const desativarAcessoCliente = (d: { email: string } & Autor) => call("/acessos/desativar", { body: d });

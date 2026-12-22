@@ -126,8 +126,11 @@ export async function criarAcesso(input: { clienteId: string; nome: string; emai
         email: z.string().trim().toLowerCase().pipe(z.email("Confira o e-mail.")),
       })
       .parse(input);
-    link = (await criarAcessoCliente({ cliente_id: d.clienteId, nome: d.nome, email: d.email, ...autor })).link;
-    return "Link pronto. Vale 7 dias e só funciona uma vez.";
+    const acesso = await criarAcessoCliente({ cliente_id: d.clienteId, nome: d.nome, email: d.email, ...autor });
+    link = acesso.link;
+    return acesso.email_enviado
+      ? `Convite enviado para ${d.email}. O link vale 7 dias e só funciona uma vez.`
+      : "Link pronto, mas o e-mail não saiu: copie e mande pelo WhatsApp. Vale 7 dias e só funciona uma vez.";
   });
   return { ...r, link };
 }
