@@ -12,7 +12,9 @@ import {
   pipelineDeals,
   tasks,
   type Company,
+  leads,
 } from "@/lib/db/schema";
+import { LEAD_INTERESTS, stageLabel } from "@/lib/leads";
 import { currentMonthRef, todayISO } from "@/lib/format";
 import { activityDay, activityTime, type ActivityRowData } from "@/lib/activities";
 import { summarizeCompanyMonth, type CompanyMonthSummary } from "@/lib/alerts";
@@ -218,7 +220,12 @@ export async function getDealActivities(dealId: number): Promise<ActivityRowData
   return rows.map((r) => toActivityRow(r, today));
 }
 
+/** De qual funil o cliente vem. */
+export type ClientBrand = "sobe" | "pedro";
+
 export interface ClientRow {
+  brand: ClientBrand;
+  /** id da empresa no CRM; negativo quando vem do funil Pedro Santos */
   pipedriveId: number;
   name: string;
   ownerName: string | null;
@@ -267,6 +274,7 @@ export async function getClients(): Promise<ClientRow[]> {
             ? "perdido"
             : "sem-negocio";
     return {
+      brand: "sobe",
       pipedriveId: o.pipedriveId,
       name: o.name,
       ownerName: o.ownerName,
@@ -287,6 +295,56 @@ export async function getClients(): Promise<ClientRow[]> {
       ),
       nextActivity: nextByOrg.get(o.pipedriveId) ?? null,
       status,
+    };
+  });
+}
+
+/**
+ * Clientes do funil Pedro Santos, uma linha por empresa. Quem só se cadastrou
+ * no site, sem empresa e sem conversa, fica apenas no funil.
+ */
+export async function getLeadClients(): Promise<ClientRow[]> {
+  const today = todayISO();
+  const rows = await db.select().from(leads).orderBy(asc(leads.createdAt));
+  const groups = new Map<string, typeof rows>();
+  for (const l of rows) {
+    const org = l.organization?.trim();
+    if (!org && l.stage === "novo") continue;
+    const key = (org || `lead-${l.id}`).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    groups.set(key, [...(groups.get(key) ?? []), l]);
+  }
+
+  return [...groups.values()].map((list): ClientRow => {
+    const won = list.filter((l) => l.stage === "fechado");
+    const open = list.filter((l) => l.stage !== "fechado" && l.stage !== "perdido");
+    const talking = open.some((l) => l.stage !== "novo");
+    const next = [...open, ...won]
+      .filter((l) => l.nextStep || l.nextStepDate)
+      .sort((a, b) => (a.nextStepDate ?? "9999").localeCompare(b.nextStepDate ?? "9999"))[0];
+    return {
+      brand: "pedro",
+      pipedriveId: -list[0].id,
+      name: list[0].organization?.trim() || list[0].name,
+      ownerName: null,
+      contacts: list.map((l) => ({ name: l.name, email: l.email, phone: l.phone })),
+      openDeals: open.map((l) => ({
+        id: l.id,
+        pipedriveId: null,
+        title: (l.interest && LEAD_INTERESTS[l.interest]) || "Negócio",
+        stageName: stageLabel(l.stage),
+        value: l.value,
+      })),
+      wonDeals: won.length,
+      wonValue: won.reduce((s, l) => s + Number(l.value ?? 0), 0),
+      nextActivity: next?.nextStepDate
+        ? {
+            subject: next.nextStep || "Próximo passo",
+            day: next.nextStepDate,
+            time: null,
+            overdue: next.stage !== "fechado" && next.nextStepDate < today,
+          }
+        : null,
+      status: won.length > 0 ? "cliente" : talking ? "negociacao" : open.length > 0 ? "sem-negocio" : "perdido",
     };
   });
 }

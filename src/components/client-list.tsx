@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { CalendarPlus, Mail, NotebookPen, Phone } from "lucide-react";
 import type { ClientRow } from "@/lib/queries";
 import { activityWhen } from "@/lib/activities";
@@ -32,13 +33,22 @@ const FILTERS: { key: string; label: string }[] = [
 ];
 const MAX_BUBBLES = 30;
 
+const BRAND_LABEL: Record<ClientRow["brand"], string> = { sobe: "SOBE", pedro: "Pedro Santos" };
+const BRANDS: { key: "todas" | ClientRow["brand"]; label: string }[] = [
+  { key: "todas", label: "Todas" },
+  { key: "pedro", label: "Pedro Santos" },
+  { key: "sobe", label: "SOBE" },
+];
+
 /** Clientes em círculos (o tamanho é o que está em jogo) e em lista. */
-export function ClientList({ clients, eyebrow, actions, children }: {
+export function ClientList({ clients: all, eyebrow, actions, children }: {
   clients: ClientRow[];
   eyebrow: string;
   actions: React.ReactNode;
   children?: React.ReactNode;
 }) {
+  const [brand, setBrand] = useState<(typeof BRANDS)[number]["key"]>("todas");
+  const clients = useMemo(() => (brand === "todas" ? all : all.filter((c) => c.brand === brand)), [all, brand]);
   const [q, setQ] = useState("");
   const [status, setStatus] = useState<string>("ativos");
   const [limit, setLimit] = useState(40);
@@ -77,16 +87,20 @@ export function ClientList({ clients, eyebrow, actions, children }: {
   const bubbles = useMemo(() => {
     const valor = (c: ClientRow) => c.wonValue + c.openDeals.reduce((s, d) => s + Number(d.value ?? 0), 0);
     const temValor = clients.some((c) => valor(c) > 0);
-    return clients
+    const ordem = clients
       .map((c) => ({
         id: c.pipedriveId,
+        brand: c.brand,
         name: c.name,
         status: c.status,
         weight: temValor ? valor(c) : c.wonDeals * 2 + c.openDeals.length,
       }))
       .sort((a, b) => b.weight - a.weight || (a.status === "cliente" ? -1 : 0))
-      .filter((b) => b.status === "cliente" || b.status === "negociacao")
-      .slice(0, MAX_BUBBLES);
+      .filter((b) => b.status === "cliente" || b.status === "negociacao");
+    // o funil Pedro Santos é menor: entra inteiro, e a SOBE completa o espaço
+    const pedro = ordem.filter((b) => b.brand === "pedro").slice(0, MAX_BUBBLES);
+    const sobe = ordem.filter((b) => b.brand === "sobe").slice(0, MAX_BUBBLES - pedro.length);
+    return [...pedro, ...sobe].sort((a, b) => b.weight - a.weight);
   }, [clients]);
   const visibleIds = useMemo(() => new Set(visible.map((c) => c.pipedriveId)), [visible]);
 
@@ -104,6 +118,15 @@ export function ClientList({ clients, eyebrow, actions, children }: {
               placeholder="Buscar empresa, contato ou negócio"
               aria-label="Buscar clientes"
             />
+            <div className="mb-2.5">
+              <Seg label="Marca">
+                {BRANDS.map((b) => (
+                  <button key={b.key} type="button" aria-pressed={brand === b.key} onClick={() => setBrand(b.key)}>
+                    {b.label}
+                  </button>
+                ))}
+              </Seg>
+            </div>
             <Seg label="Situação">
               {FILTERS.map((f) => (
                 <button key={f.key} type="button" aria-pressed={status === f.key} onClick={() => setStatus(f.key)}>
@@ -121,7 +144,8 @@ export function ClientList({ clients, eyebrow, actions, children }: {
         </div>
       </section>
 
-      {children}
+      {/* as pendências do CRM são só da SOBE */}
+      {brand !== "pedro" && children}
 
       <div className="lin px-1">
         <h2 className="titulo">
@@ -157,7 +181,7 @@ export function ClientList({ clients, eyebrow, actions, children }: {
                 <div className="min-w-0">
                   <button type="button" onClick={() => setOpenId(c.pipedriveId)} className="block max-w-full cursor-pointer truncate text-left text-[16.5px] font-bold tracking-[-0.01em] hover:underline">{c.name}</button>
                   <p className="text-[13px] text-ink-muted">
-                    {STATUS_LABEL[c.status]}
+                    <span className="font-semibold text-ink">{BRAND_LABEL[c.brand]}</span>, {STATUS_LABEL[c.status].toLowerCase()}
                     {c.wonDeals > 0 && c.status === "cliente"
                       ? `, ${c.wonDeals} ${c.wonDeals === 1 ? "negócio ganho" : "negócios ganhos"}`
                       : ""}
@@ -235,6 +259,11 @@ export function ClientList({ clients, eyebrow, actions, children }: {
                   )}
                 </div>
 
+                {c.brand === "pedro" ? (
+                  <Link href="/leads" className="text-[14px] font-semibold text-ink-muted hover:text-ink hover:underline">
+                    Abrir no funil
+                  </Link>
+                ) : (
                 <div className="flex gap-1">
                   <ActivityFormDialog
                     target={target}
@@ -253,6 +282,7 @@ export function ClientList({ clients, eyebrow, actions, children }: {
                     }
                   />
                 </div>
+                )}
               </div>
             );
           })}
@@ -274,11 +304,19 @@ function ClientSheet({ client: c, open, onClose, today }: { client: ClientRow; o
   const valor = c.wonValue + c.openDeals.reduce((s, d) => s + Number(d.value ?? 0), 0);
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent title={c.name} description={`${STATUS_LABEL[c.status]}${c.ownerName ? `, com ${c.ownerName}` : ""}`} side className="max-w-[32rem]">
+      <DialogContent title={c.name} description={`${BRAND_LABEL[c.brand]}, ${STATUS_LABEL[c.status].toLowerCase()}${c.ownerName ? `, com ${c.ownerName}` : ""}`} side className="max-w-[32rem]">
         {valor > 0 && <p className="num mb-5">{brl(valor)}</p>}
         <div className="mb-6 flex flex-wrap gap-2">
-          <ActivityFormDialog target={target} />
-          <NoteFormDialog target={target} />
+          {c.brand === "pedro" ? (
+            <Button asChild variant="outline">
+              <Link href="/leads">Abrir no funil Pedro Santos</Link>
+            </Button>
+          ) : (
+            <>
+              <ActivityFormDialog target={target} />
+              <NoteFormDialog target={target} />
+            </>
+          )}
         </div>
         <section className="mb-6">
           <h3 className="mb-2 font-bold">Próximo passo</h3>

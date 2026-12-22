@@ -5,17 +5,19 @@ import { ClientList } from "@/components/client-list";
 import { CrmActivityList } from "@/components/crm-activities";
 import { SyncButton } from "@/components/sync-button";
 import { crmSource } from "@/lib/crm-source";
-import { getClients, getDueActivities } from "@/lib/queries";
+import { getClients, getDueActivities, getLeadClients } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
 
 export default async function ClientesPage() {
   const configured = crmSource().configured;
-  const [clients, due, [integration]] = await Promise.all([
+  const [sobe, pedro, due, [integration]] = await Promise.all([
     getClients(),
+    getLeadClients(),
     getDueActivities(),
     db.select().from(integrations).where(eq(integrations.provider, crmSource().provider)),
   ]);
+  const clients = [...pedro, ...sobe].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
   const lastSyncAt = integration?.lastSyncAt ?? null;
 
   const ativos = clients.filter((c) => c.status === "cliente").length;
@@ -40,7 +42,7 @@ export default async function ClientesPage() {
       >
         {due.length > 0 && (
           <section className="painel">
-            <h2>Para hoje e atrasadas</h2>
+            <h2>Para hoje e atrasadas na SOBE</h2>
             <CrmActivityList activities={due} />
           </section>
         )}
