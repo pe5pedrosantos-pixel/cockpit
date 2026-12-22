@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, gte, inArray, lte, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, lte, ne, or, sql, type AnyColumn } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   smAnalyses,
@@ -632,12 +632,24 @@ export async function deleteRequest(id: number) {
 const int = (v: number | null | undefined) => (v == null ? null : Math.round(v));
 const dec = (v: number | null | undefined) => (v == null ? null : String(v));
 
+/** O mesmo link pode vir com ou sem "www.", barra final e parâmetros. */
+const linkKey = (url: string) =>
+  url.replace(/^https?:\/\/(www\.)?/i, "").replace(/[?#].*$/, "").replace(/\/+$/, "");
+const linkKeySql = (col: AnyColumn) =>
+  sql`regexp_replace(regexp_replace(regexp_replace(${col}, '^https?://(www\\.)?', '', 'i'), '[?#].*$', ''), '/+$', '')`;
+
 export async function upsertMetrics(items: MetricItem[]) {
   let saved = 0;
   for (const m of items) {
+    // reaproveita a linha que já existe para esta publicação, em vez de duplicar
+    const [known] = await db
+      .select({ url: smMetrics.url })
+      .from(smMetrics)
+      .where(and(eq(smMetrics.network, m.rede), sql`${linkKeySql(smMetrics.url)} = ${linkKey(m.url)}`))
+      .limit(1);
     const values = {
       network: m.rede,
-      url: m.url,
+      url: known?.url ?? m.url,
       kind: m.tipo ?? null,
       publishedAt: m.publicadoEm ? new Date(m.publicadoEm) : null,
       text: m.texto ?? null,
@@ -668,13 +680,19 @@ export async function upsertMetrics(items: MetricItem[]) {
     saved++;
   }
   // liga métricas aos posts pelo link publicado
-  await db.execute(sql`
-    update sm_metrics m set post_id = p.id
-    from sm_posts p
-    where m.post_id is null
-      and ((m.network = 'linkedin' and p.url_linkedin = m.url)
-        or (m.network = 'instagram' and p.url_instagram = m.url))
-  `);
+  await db
+    .update(smMetrics)
+    .set({ postId: smPosts.id })
+    .from(smPosts)
+    .where(
+      and(
+        isNull(smMetrics.postId),
+        or(
+          and(eq(smMetrics.network, "linkedin"), sql`${linkKeySql(smPosts.urlLinkedin)} = ${linkKeySql(smMetrics.url)}`),
+          and(eq(smMetrics.network, "instagram"), sql`${linkKeySql(smPosts.urlInstagram)} = ${linkKeySql(smMetrics.url)}`)
+        )
+      )
+    );
   return saved;
 }
 
