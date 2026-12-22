@@ -133,6 +133,14 @@ export function PostDialog({
               <span>
                 Última mudança: {ACTOR_LABEL[post.updatedBy] ?? post.updatedBy}, {when(post.updatedAt)}
               </span>
+              {post.approvedAt && ["aprovado", "agendado", "publicado"].includes(post.status) && (
+                <>
+                  <span>·</span>
+                  <span className="font-semibold text-money">
+                    Aprovado{post.approvedBy ? ` por ${ACTOR_LABEL[post.approvedBy] ?? post.approvedBy}` : ""}, {when(post.approvedAt)}
+                  </span>
+                </>
+              )}
             </div>
           )}
 

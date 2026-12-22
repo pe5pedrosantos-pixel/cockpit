@@ -7,6 +7,7 @@ import { smAnalyses, smIdeas, smMetrics, smRuns } from "@/lib/db/schema";
 import {
   getSettings,
   isSocialReady,
+  listApprovals,
   listLines,
   listMedia,
   listPosts,
@@ -60,7 +61,7 @@ function toMedia(m: SmMedia): MediaData {
   };
 }
 
-function toPost(p: SmPost, media: Map<number, MediaData[]>): PostData {
+function toPost(p: SmPost, media: Map<number, MediaData[]>, approvals: Map<number, { by: string }>): PostData {
   return {
     id: p.id,
     date: p.date,
@@ -85,6 +86,7 @@ function toPost(p: SmPost, media: Map<number, MediaData[]>): PostData {
     pending: p.pending,
     adjustRequest: p.adjustRequest,
     approvedAt: p.approvedAt?.toISOString() ?? null,
+    approvedBy: approvals.get(p.id)?.by ?? null,
     metricoolIdLinkedin: p.metricoolIdLinkedin,
     metricoolIdInstagram: p.metricoolIdInstagram,
     urlLinkedin: p.urlLinkedin,
@@ -137,14 +139,15 @@ export default async function SocialPage({
     getSettings(),
   ]);
 
-  const mediaRows = await listMedia([...new Set([...posts, ...queue].map((p) => p.id))]);
+  const postIds = [...new Set([...posts, ...queue].map((p) => p.id))];
+  const [mediaRows, approvals] = await Promise.all([listMedia(postIds), listApprovals(postIds)]);
   const mediaByPost = new Map<number, MediaData[]>();
   for (const m of mediaRows) {
     const list = mediaByPost.get(m.postId) ?? [];
     list.push(toMedia(m));
     mediaByPost.set(m.postId, list);
   }
-  const toPostData = (p: SmPost) => toPost(p, mediaByPost);
+  const toPostData = (p: SmPost) => toPost(p, mediaByPost, approvals);
   const postData = posts.map(toPostData);
   const postById = new Map([...posts, ...queue].map((p) => [p.id, p]));
   const requestData: RequestData[] = requests.map((r) => ({

@@ -37,10 +37,13 @@ import { todayISO } from "@/lib/format";
 /**
  * Regras da aba Social Media, usadas pelas telas (server actions) e pelo
  * conector MCP. Quem chama é responsável pela autenticação.
- * `by` diz quem fez a mudança: pedro | claude | ia.
+ * `by` diz quem fez a mudança: pedro | claude | ia | nome da pessoa da equipe.
  */
 
-export type Actor = "pedro" | "claude" | "ia";
+export type Actor = string;
+
+/** Texto que marca, no histórico do pedido de agendamento, quem deu o OK. */
+const APPROVED = "Aprovou o post";
 
 const now = () => new Date();
 
@@ -323,7 +326,7 @@ export async function attachStoredMedia(
       name: file.name ?? null,
       kind: kindOf(file.contentType, file.name ?? file.url),
       position: await nextPosition(postId),
-      source: by === "pedro" ? "upload" : by,
+      source: by === "claude" || by === "ia" ? by : "upload",
     })
     .returning();
   await db.update(smPosts).set({ updatedBy: by, updatedAt: now() }).where(eq(smPosts.id, postId));
@@ -434,7 +437,7 @@ export async function suggestBackground(date: string): Promise<string> {
   return ROTATION[start];
 }
 
-/** Abre o pedido de agendamento no Metricool, se ainda não houver um aberto. */
+/** Abre o pedido de agendamento no Metricool (se não houver um aberto) e registra quem aprovou. */
 async function ensureScheduleRequest(post: SmPost, by: Actor) {
   const [open] = await db
     .select({ id: smRequests.id })
@@ -446,8 +449,14 @@ async function ensureScheduleRequest(post: SmPost, by: Actor) {
         inArray(smRequests.status, ["aberta", "em_andamento"])
       )
     );
-  if (open) return;
-  await createRequest(
+  if (open) {
+    await db
+      .update(smRequests)
+      .set({ updatedAt: now(), log: appendLog(logEntry(by, APPROVED)) })
+      .where(eq(smRequests.id, open.id));
+    return;
+  }
+  const created = await createRequest(
     {
       titulo: `Agendar no Metricool: ${post.title} (${ddmm(post.date)})`,
       detalhes: `Post aprovado em ${ddmm(todayISO())}. Agendar nas redes do post, nos horários do post.`,
@@ -459,6 +468,28 @@ async function ensureScheduleRequest(post: SmPost, by: Actor) {
     },
     by
   );
+  await db
+    .update(smRequests)
+    .set({ log: appendLog(logEntry(by, APPROVED)) })
+    .where(eq(smRequests.id, created.id));
+}
+
+/** Quem deu o último OK em cada post. Aprovações antigas não têm o registro. */
+export async function listApprovals(postIds: number[]) {
+  const out = new Map<number, { by: string; at: string }>();
+  if (!postIds.length) return out;
+  const rows = await db
+    .select({ postId: smRequests.postId, log: smRequests.log })
+    .from(smRequests)
+    .where(and(eq(smRequests.kind, "agendar"), inArray(smRequests.postId, postIds)));
+  for (const r of rows) {
+    for (const l of r.log) {
+      if (l.text !== APPROVED || r.postId == null) continue;
+      const last = out.get(r.postId);
+      if (!last || l.at > last.at) out.set(r.postId, { by: l.by, at: l.at });
+    }
+  }
+  return out;
 }
 
 /** Aprova: o post fica pronto para o agente agendar no Metricool. */
@@ -490,7 +521,7 @@ export async function requestAdjustment(id: number, text: string, by: Actor) {
     .set({
       status: "cancelada",
       updatedAt: now(),
-      log: appendLog(logEntry(by, "Cancelada: o Pedro pediu ajuste no post")),
+      log: appendLog(logEntry(by, "Cancelada: foi pedido ajuste no post")),
     })
     .where(
       and(eq(smRequests.postId, id), eq(smRequests.kind, "agendar"), inArray(smRequests.status, ["aberta", "em_andamento"]))

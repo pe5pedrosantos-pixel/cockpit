@@ -14,6 +14,7 @@ import {
   getSettings,
   isSocialReady,
   listLines,
+  listApprovals,
   listMedia,
   listPosts,
   listRequests,
@@ -50,7 +51,7 @@ export const SUPPORTED_PROTOCOLS = ["2025-11-25", "2025-06-18", "2025-03-26", "2
 
 const INSTRUCTIONS = `Cockpit do Pedro Santos, aba Social Media (marca @pe5antos, Instagram e LinkedIn).
 Comece por ver_resumo. Solicitações "para_claude" são trabalho para você: marque em_andamento ao começar e concluida ao terminar, com o resultado e o link. Para pedir algo ao Pedro (aprovação, fotos, decisão), use criar_solicitacao com destino "pedro".
-Nunca agende nem publique sem o post estar "aprovado" pelo Pedro. Depois de agendar no Metricool, salve o post com status "agendado" e os ids do Metricool: o pedido de agendamento fecha sozinho. Peça pronta para o OK do Pedro vai com status "aguardando_ok".
+Nunca agende nem publique sem o post estar "aprovado" no cockpit, pelo Pedro ou por alguém da equipe dele (obter_post mostra em aprovadoPor). Depois de agendar no Metricool, salve o post com status "agendado" e os ids do Metricool: o pedido de agendamento fecha sozinho. Peça pronta para o OK do Pedro vai com status "aguardando_ok".
 Registre cada rotina com registrar_execucao e as métricas do Metricool com registrar_metricas.
 Artes e vídeos ficam no próprio cockpit: depois de exportar do Canva ou do Higgsfield, chame anexar_midias com os links (na ordem dos slides). Para agendar no Metricool, use os links de "midias" do post.`;
 
@@ -227,7 +228,7 @@ const tools: Tool[] = [
     run: async (a: { id: number }) => {
       const p = await getPost(a.id);
       if (!p) throw new SocialError(`Post ${a.id} não encontrado.`);
-      return postOut(p, true, await listMedia([p.id]));
+      return { ...postOut(p, true, await listMedia([p.id])), aprovadoPor: (await listApprovals([p.id])).get(p.id)?.by ?? null };
     },
   },
   {
@@ -238,7 +239,7 @@ const tools: Tool[] = [
     schema: postInput,
     run: async (a: z.infer<typeof postInput>) => {
       const p = await savePost(a, BY);
-      return postOut(p, true, await listMedia([p.id]));
+      return { ...postOut(p, true, await listMedia([p.id])), aprovadoPor: (await listApprovals([p.id])).get(p.id)?.by ?? null };
     },
   },
   {

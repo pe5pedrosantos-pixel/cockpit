@@ -45,6 +45,13 @@ export type Result<T = undefined> = { ok: boolean; message: string; data?: T };
 async function requireAuth() {
   const session = await getSession();
   if (!session) throw new Error("Não autenticado");
+  return session;
+}
+
+/** Assina a mudança: o admin é o Pedro; a equipe assina com o próprio nome. */
+async function actor() {
+  const session = await requireAuth();
+  return session.role === "admin" ? "pedro" : session.name?.trim() || session.email;
 }
 
 function done() {
@@ -87,7 +94,7 @@ export async function prepareSocialAction(): Promise<Result> {
 export async function savePostAction(input: unknown): Promise<Result<{ id: number }>> {
   return run(async () => {
     const d = postInput.parse(input);
-    const post = await savePost(d, "pedro");
+    const post = await savePost(d, await actor());
     return { ok: true, message: d.id ? "Post salvo." : "Post criado.", data: { id: post.id } };
   });
 }
@@ -102,7 +109,8 @@ export async function deletePostAction(id: number): Promise<Result> {
 export async function approvePostsAction(ids: number[]): Promise<Result> {
   return run(async () => {
     const list = z.array(z.number().int().positive()).min(1).max(40).parse(ids);
-    for (const id of list) await approvePost(id, "pedro");
+    const by = await actor();
+    for (const id of list) await approvePost(id, by);
     return {
       ok: true,
       message:
@@ -115,7 +123,7 @@ export async function approvePostsAction(ids: number[]): Promise<Result> {
 
 export async function adjustPostAction(id: number, text: string): Promise<Result> {
   return run(async () => {
-    await requestAdjustment(id, text, "pedro");
+    await requestAdjustment(id, text, await actor());
     return { ok: true, message: "Pedido de ajuste enviado ao agente." };
   });
 }
@@ -148,7 +156,7 @@ export async function askAgentForPostAction(
         prioridade: post.date <= addDays(todayISO(), 2) ? "alta" : "normal",
         prazo: post.date,
       },
-      "pedro"
+      await actor()
     );
     if (kind !== "agendar" && post.status === "planejado") {
       await db.update(smPosts).set({ status: "producao", updatedAt: new Date() }).where(eq(smPosts.id, postId));
@@ -170,7 +178,7 @@ const uploadedFile = z.object({
 /** Liga ao post um arquivo que o navegador acabou de subir para o Blob. */
 export async function attachUploadedMediaAction(postId: number, file: unknown): Promise<Result> {
   return run(async () => {
-    await attachStoredMedia(postId, uploadedFile.parse(file), "pedro");
+    await attachStoredMedia(postId, uploadedFile.parse(file), await actor());
     return { ok: true, message: "Arquivo anexado." };
   });
 }
@@ -179,7 +187,7 @@ export async function attachUploadedMediaAction(postId: number, file: unknown): 
 export async function attachMediaFromUrlAction(postId: number, url: string): Promise<Result> {
   return run(async () => {
     const link = z.string().trim().url("Cole um link completo, começando com https://").parse(url);
-    const { saved, failed } = await copyMediaFromUrls(postId, [link], { source: "upload" }, "pedro");
+    const { saved, failed } = await copyMediaFromUrls(postId, [link], { source: "upload" }, await actor());
     if (!saved.length) throw new SocialError(failed[0]?.erro ?? "Não consegui copiar o arquivo.");
     return { ok: true, message: "Arquivo copiado para o cockpit." };
   });
@@ -204,7 +212,7 @@ export async function moveMediaAction(id: number, dir: -1 | 1): Promise<Result> 
 export async function createRequestAction(input: unknown): Promise<Result> {
   return run(async () => {
     const d = requestInput.parse(input);
-    await createRequest(d, "pedro");
+    await createRequest(d, await actor());
     return { ok: true, message: d.destino === "pedro" ? "Lembrete criado." : "Pedido enviado ao agente." };
   });
 }
@@ -212,7 +220,7 @@ export async function createRequestAction(input: unknown): Promise<Result> {
 export async function updateRequestAction(input: unknown): Promise<Result> {
   return run(async () => {
     const d = requestUpdate.parse(input);
-    await updateRequest(d, "pedro");
+    await updateRequest(d, await actor());
     return { ok: true, message: "Solicitação atualizada." };
   });
 }
@@ -241,7 +249,7 @@ export async function requestMetricsAction(): Promise<Result> {
         destino: "metricool",
         prioridade: "normal",
       },
-      "pedro"
+      await actor()
     );
     return { ok: true, message: "Pedido enviado. O agente traz as métricas na próxima rodada." };
   });
@@ -280,7 +288,7 @@ export async function ideaToPostAction(id: number, date: string): Promise<Result
         notas: [idea.hook ? `Gancho: ${idea.hook}` : null, idea.details].filter(Boolean).join("\n") || null,
         status: "planejado",
       },
-      "pedro"
+      await actor()
     );
     await setIdeaStatus(id, "usada");
     return { ok: true, message: "Ideia no calendário." };

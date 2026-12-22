@@ -35,6 +35,7 @@ export interface PostData {
   pending: string | null;
   adjustRequest: string | null;
   approvedAt: string | null;
+  approvedBy: string | null;
   metricoolIdLinkedin: string | null;
   metricoolIdInstagram: string | null;
   urlLinkedin: string | null;
@@ -132,7 +133,7 @@ export interface RunData {
 
 /** Quem fez: rótulo curto para a interface. */
 export const ACTOR_LABEL: Record<string, string> = {
-  pedro: "Você",
+  pedro: "Pedro",
   claude: "Claude (agente)",
   ia: "Claude no cockpit",
 };
