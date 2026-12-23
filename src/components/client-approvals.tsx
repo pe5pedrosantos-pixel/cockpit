@@ -5,7 +5,7 @@ import Link from "next/link";
 import { upload } from "@vercel/blob/client";
 import { Plus } from "lucide-react";
 import { aprovarParaCliente, enviarParaAprovacao, lembrarAgora, marcarPublicada, pedirAjusteInterno } from "@/lib/actions/artes";
-import type { Entrega, PainelArtes } from "@/lib/artes/client";
+import type { Entrega, PainelArtes } from "@/lib/artes/servico";
 import { Feedback, useAction } from "@/components/social/bits";
 import { MediaGallery } from "@/components/social/media-gallery";
 import type { MediaData } from "@/components/social/types";

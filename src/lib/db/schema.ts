@@ -779,3 +779,140 @@ export type EmBrand = typeof emBrands.$inferSelect;
 export type EmContact = typeof emContacts.$inferSelect;
 export type EmCampaign = typeof emCampaigns.$inferSelect;
 export type EmSend = typeof emSends.$inferSelect;
+
+// ─── PE5 Artes: a área do cliente ─────────────────────────────────────────
+const quandoTz = (n: string) => timestamp(n, { withTimezone: true });
+
+export const paClients = pgTable("pa_clients", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  color: text("color").notNull().default("#ffc43a"),
+  companyId: integer("company_id").references(() => companies.id, { onDelete: "set null" }),
+  sort: integer("sort").notNull().default(0),
+  isActive: boolean("is_active").notNull().default(true),
+  /** avisos automáticos por e-mail */
+  notices: boolean("notices").notNull().default(true),
+  /** kit da marca (ver marcaSchema em lib/artes/regras) */
+  brand: jsonb("brand").notNull().default({}),
+  createdAt: quandoTz("created_at").defaultNow().notNull(),
+  updatedAt: quandoTz("updated_at").defaultNow().notNull(),
+});
+
+export const paPeople = pgTable("pa_people", {
+  id: serial("id").primaryKey(),
+  clientId: text("client_id").notNull().references(() => paClients.id, { onDelete: "cascade" }),
+  email: text("email").notNull().unique(),
+  name: text("name").notNull(),
+  passwordHash: text("password_hash"),
+  isActive: boolean("is_active").notNull().default(true),
+  /** sobe quando a senha muda ou o acesso é cortado: derruba as sessões abertas */
+  sessionVersion: integer("session_version").notNull().default(1),
+  linkHash: text("link_hash").unique(),
+  linkExpiresAt: quandoTz("link_expires_at"),
+  failed: integer("failed").notNull().default(0),
+  lockedUntil: quandoTz("locked_until"),
+  lastLoginAt: quandoTz("last_login_at"),
+  createdAt: quandoTz("created_at").defaultNow().notNull(),
+});
+
+export const paPieces = pgTable("pa_pieces", {
+  id: text("id").primaryKey(),
+  clientId: text("client_id").notNull().references(() => paClients.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  network: text("network").notNull().default(""),
+  format: text("format").notNull().default(""),
+  pillar: text("pillar").notNull().default(""),
+  pubDate: date("pub_date"),
+  caption: text("caption").notNull().default(""),
+  cta: text("cta").notNull().default(""),
+  // novo | producao | revisao_interna | aprovacao | ajuste | aprovado | publicado
+  status: text("status").notNull().default("novo"),
+  briefing: text("briefing").notNull().default(""),
+  publishedLink: text("published_link"),
+  createdBy: text("created_by"),
+  createdAt: quandoTz("created_at").defaultNow().notNull(),
+  updatedAt: quandoTz("updated_at").defaultNow().notNull(),
+});
+
+export const paVersions = pgTable("pa_versions", {
+  id: text("id").primaryKey(),
+  pieceId: text("piece_id").notNull().references(() => paPieces.id, { onDelete: "cascade" }),
+  n: integer("n").notNull(),
+  media: jsonb("media").notNull().default([]),
+  createdBy: text("created_by"),
+  createdAt: quandoTz("created_at").defaultNow().notNull(),
+  /** o OK da equipe: sem ele o cliente não vê a versão */
+  teamDecision: text("team_decision"),
+  teamComment: text("team_comment"),
+  teamBy: text("team_by"),
+  teamAt: quandoTz("team_at"),
+  decision: text("decision"),
+  decidedBy: text("decided_by"),
+  decidedPerson: integer("decided_person").references(() => paPeople.id, { onDelete: "set null" }),
+  decidedAt: quandoTz("decided_at"),
+});
+
+export const paComments = pgTable("pa_comments", {
+  id: serial("id").primaryKey(),
+  pieceId: text("piece_id").notNull().references(() => paPieces.id, { onDelete: "cascade" }),
+  versionId: text("version_id").references(() => paVersions.id, { onDelete: "set null" }),
+  personId: integer("person_id").references(() => paPeople.id, { onDelete: "set null" }),
+  author: text("author").notNull(),
+  fromClient: boolean("from_client").notNull(),
+  /** só a equipe lê */
+  internal: boolean("internal").notNull().default(false),
+  body: text("body").notNull().default(""),
+  liked: text("liked").notNull().default(""),
+  audioUrl: text("audio_url"),
+  audioSeconds: integer("audio_seconds"),
+  createdAt: quandoTz("created_at").defaultNow().notNull(),
+});
+
+export const paFiles = pgTable("pa_files", {
+  id: serial("id").primaryKey(),
+  clientId: text("client_id").notNull().references(() => paClients.id, { onDelete: "cascade" }),
+  // logo | documento (da marca) | material (enviado no dia a dia)
+  kind: text("kind").notNull().default("material"),
+  name: text("name").notNull(),
+  url: text("url").notNull(),
+  contentType: text("content_type").notNull().default(""),
+  size: integer("size"),
+  /** logo: claro | escuro | destaque (o fundo em que ele vai) */
+  variant: text("variant"),
+  author: text("author").notNull(),
+  fromClient: boolean("from_client").notNull().default(false),
+  createdAt: quandoTz("created_at").defaultNow().notNull(),
+});
+
+/** Manuais e regras de cada marca. Só a equipe lê. */
+export const paKnowledge = pgTable("pa_knowledge", {
+  id: serial("id").primaryKey(),
+  clientId: text("client_id").references(() => paClients.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  kind: text("kind").notNull().default("regras"),
+  body: text("body").notNull(),
+  updatedAt: quandoTz("updated_at").defaultNow().notNull(),
+});
+
+export const paNotices = pgTable("pa_notices", {
+  id: serial("id").primaryKey(),
+  clientId: text("client_id").notNull().references(() => paClients.id, { onDelete: "cascade" }),
+  personId: integer("person_id").references(() => paPeople.id, { onDelete: "set null" }),
+  email: text("email").notNull(),
+  name: text("name").notNull(),
+  // nova_arte | lembrete | manual | convite | senha
+  kind: text("kind").notNull(),
+  dedupe: text("dedupe").unique(),
+  subject: text("subject").notNull(),
+  pieces: jsonb("pieces").notNull().default([]),
+  // na_fila | enviado | falhou
+  status: text("status").notNull().default("na_fila"),
+  error: text("error"),
+  createdAt: quandoTz("created_at").defaultNow().notNull(),
+});
+
+export type PaClient = typeof paClients.$inferSelect;
+export type PaPerson = typeof paPeople.$inferSelect;
+export type PaPiece = typeof paPieces.$inferSelect;
+export type PaVersion = typeof paVersions.$inferSelect;
+export type PaFile = typeof paFiles.$inferSelect;

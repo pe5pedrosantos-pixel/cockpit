@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { isArtesConfigured } from "@/lib/artes/client";
+import { artesPronto } from "@/lib/artes/servico";
 import { Hero } from "@/components/ui/hero";
 import { Progress } from "@/components/ui/progress";
 import { Num } from "@/components/motion/num";
@@ -27,6 +27,7 @@ export default async function EntregasPage({
 }) {
   const { empresa, mes } = await searchParams;
   const monthRef = mes ?? currentMonthRef();
+  const artesOk = await artesPronto();
 
   const [companies, categories] = await Promise.all([
     getActiveCompanies(),
@@ -87,7 +88,7 @@ export default async function EntregasPage({
         }
         actions={
           <>
-            {isArtesConfigured() && (
+            {artesOk && (
               <Button asChild variant="outline">
                 <Link href="/entregas/aprovacoes">Aprovações dos clientes</Link>
               </Button>

@@ -2,14 +2,15 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ClientNotices } from "@/components/client-notices";
 import { Hero } from "@/components/ui/hero";
-import { ArtesError, getAvisos, isArtesConfigured } from "@/lib/artes/client";
+import { getAvisos } from "@/lib/artes/avisos";
+import { ArtesError, artesPronto } from "@/lib/artes/servico";
 import { isAdmin } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Avisos e acessos dos clientes" };
 
 export default async function AvisosPage() {
-  if (!isArtesConfigured()) redirect("/entregas/aprovacoes");
+  if (!(await artesPronto())) redirect("/entregas/aprovacoes");
   const voltar = (
     <Link href="/entregas/aprovacoes" className="self-start text-[15px] font-semibold text-ink-muted hover:text-ink">
       Voltar para as aprovações

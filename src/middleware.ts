@@ -2,12 +2,22 @@ import { NextRequest, NextResponse } from "next/server";
 import { jwtVerify } from "jose";
 
 const SESSION_COOKIE = "cockpit_session";
+const ARTES_HOST = process.env.ARTES_HOST || "aprovacao.pe5antos.com";
 const PUBLIC_PATHS = ["/login", "/convite", "/sair/"];
 // manter igual a ADMIN_ONLY_PATHS em src/lib/auth.ts
 const ADMIN_ONLY_PATHS = ["/erp"];
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+
+  // A porta do cliente: neste endereço só existe a área dele, nunca o cockpit.
+  const portaDoCliente = req.headers.get("host")?.split(":")[0] === ARTES_HOST;
+  const areaDoCliente = pathname === "/artes" || pathname.startsWith("/artes/") || pathname.startsWith("/api/artes/");
+  if (portaDoCliente && !areaDoCliente && !pathname.startsWith("/_next")) {
+    return pathname.startsWith("/api/") ? new NextResponse(null, { status: 404 }) : NextResponse.redirect(new URL("/artes", req.url));
+  }
+  // quem confere a sessão do cliente é a própria área (lib/artes/acesso)
+  if (areaDoCliente) return NextResponse.next();
 
   if (
     PUBLIC_PATHS.some((p) => pathname.startsWith(p)) ||

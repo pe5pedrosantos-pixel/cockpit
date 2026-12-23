@@ -1,19 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 import { getSession } from "@/lib/auth";
-import {
-  ArtesError,
-  criarAcessoCliente,
-  decidir,
-  desativarAcessoCliente,
-  enviarArte,
-  lembrarCliente,
-  ligarAvisos,
-  registrarPublicacao,
-  type Autor,
-} from "@/lib/artes/client";
+import { avisarDepois, criarAcessoCliente, desativarAcessoCliente, lembrarCliente, ligarAvisos } from "@/lib/artes/avisos";
+import { ArtesError, clientesDasPecas, decidir, enviarArte, registrarPublicacao, type Autor } from "@/lib/artes/servico";
 
 type Result = { ok: boolean; message: string };
 
@@ -38,6 +30,8 @@ export async function aprovarParaCliente(itens: { entregaId: string; versaoId: s
   return run(async (autor) => {
     const lista = z.array(z.object({ entregaId: id, versaoId: id })).min(1).max(60).parse(itens);
     let feitas = 0;
+    // o e-mail sai depois da resposta; se parar no meio, avisa das que foram
+    const avisar = () => after(async () => avisarDepois(await clientesDasPecas(lista.slice(0, feitas).map((i) => i.entregaId))));
     for (const i of lista) {
       try {
         await decidir({ entrega_id: i.entregaId, versao_id: i.versaoId, decisao: "aprovado", comentario: "", ...autor });
@@ -45,9 +39,11 @@ export async function aprovarParaCliente(itens: { entregaId: string; versaoId: s
       } catch (e) {
         const m = e instanceof ArtesError ? e.message : "Falha no envio.";
         if (feitas === 0) throw new ArtesError(m);
+        avisar();
         throw new ArtesError(`${feitas} de ${lista.length} foram para o cliente. A próxima parou: ${m}`);
       }
     }
+    avisar();
     return feitas === 1 ? "Aprovada. A arte foi para o cliente." : `${feitas} artes aprovadas e enviadas ao cliente.`;
   });
 }

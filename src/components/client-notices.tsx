@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { criarAcesso, desativarAcesso, lembrarAgora, mudarAvisos } from "@/lib/actions/artes";
-import type { AvisosArtes } from "@/lib/artes/client";
+import type { AvisosArtes } from "@/lib/artes/avisos";
 import { Feedback, useAction } from "@/components/social/bits";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,8 @@ const TIPO: Record<string, string> = {
   nova_arte: "Arte nova",
   lembrete: "Lembrete de prazo",
   manual: "Lembrete manual",
-  teste: "Teste",
+  convite: "Convite",
+  senha: "Senha nova",
 };
 const quando = (iso: string) =>
   new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
@@ -44,7 +45,7 @@ export function ClientNotices({ dados, isAdmin }: { dados: AvisosArtes; isAdmin:
         detail={
           dados.email_pronto
             ? "Assim que a arte chega, e de novo quando faltam 5, 3 e 1 dia para publicar."
-            : "Falta configurar o domínio de envio no PE5 Artes. Até lá, avise pelo WhatsApp."
+            : "Falta o domínio de envio da marca Pedro Santos, em E-mail. Até lá, avise pelo WhatsApp."
         }
       />
       <Feedback msg={msg} />

@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { ClientApprovals } from "@/components/client-approvals";
 import { Hero } from "@/components/ui/hero";
-import { ArtesError, getPainel, isArtesConfigured } from "@/lib/artes/client";
+import { ArtesError, artesPronto, getPainel } from "@/lib/artes/servico";
 import { todayISO } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
+// o aviso ao cliente sai depois da resposta, juntando as aprovações
+export const maxDuration = 180;
 export const metadata = { title: "Aprovações" };
 
 export default async function AprovacoesPage() {
@@ -13,14 +15,11 @@ export default async function AprovacoesPage() {
       Voltar para Entregas
     </Link>
   );
-  if (!isArtesConfigured()) {
+  if (!(await artesPronto())) {
     return (
       <div className="page">
-        <Hero eyebrow="Aprovações dos clientes" title="Falta conectar o PE5 Artes" />
-        <p className="painel">
-          No PE5 Artes, abra Chaves e gere uma. Depois, na Vercel, crie PE5_ARTES_URL com o endereço dele e
-          PE5_ARTES_TOKEN com a chave, em Production, e faça o Redeploy.
-        </p>
+        <Hero eyebrow="Aprovações dos clientes" title="Área do cliente em preparação" />
+        <p className="painel">Falta criar as tabelas dela no banco.</p>
         {voltar}
       </div>
     );
