@@ -6,7 +6,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { deliverableItems, paClients, paLibrary, paPieces, paPublished, paVersions, smLines, smMetrics, smPosts } from "@/lib/db/schema";
+import { deliverableItems, paClients, paComments, paLibrary, paPieces, paPublished, paVersions, smLines, smMetrics, smPosts } from "@/lib/db/schema";
 import { chaveDoLink, diasEntre, hojeSP, lerMidias, redeDoLink, type Midia } from "./regras";
 import { ArtesError, type Autor } from "./servico";
 
@@ -77,7 +77,8 @@ async function historico(cliente: { id: string; companyId: number | null }): Pro
   const [proprias, pecas, itens, social] = await Promise.all([
     db.select().from(paPublished).where(eq(paPublished.clientId, cliente.id)),
     db.select().from(paPieces).where(and(eq(paPieces.clientId, cliente.id), eq(paPieces.status, "publicado"))),
-    cliente.companyId ? db.select().from(deliverableItems).where(and(eq(deliverableItems.companyId, cliente.companyId), isNotNull(deliverableItems.url), isNotNull(deliverableItems.publishedAt))) : [],
+    // do Pedro, a aba Social já tem tudo, e com outro número de post no LinkedIn
+    cliente.companyId && cliente.id !== DO_SOCIAL ? db.select().from(deliverableItems).where(and(eq(deliverableItems.companyId, cliente.companyId), isNotNull(deliverableItems.url), isNotNull(deliverableItems.publishedAt))) : [],
     cliente.id === DO_SOCIAL ? doSocial() : [],
   ]);
   const lista: Publicacao[] = proprias.map((p) => ({
@@ -174,7 +175,10 @@ export async function levarParaOMes(id: number, destino: { vagaId: string } | { 
       data = destino.data;
       await tx.insert(paPieces).values({ id: peca, clientId: a.clientId, pubDate: destino.data, createdBy: autor.autor_nome, ...campos });
     }
-    await tx.insert(paVersions).values({ id: randomUUID(), pieceId: peca, n, media: a.media, createdBy: autor.autor_nome });
+    const versao = randomUUID();
+    await tx.insert(paVersions).values({ id: versao, pieceId: peca, n, media: a.media, createdBy: autor.autor_nome });
+    // o lembrete da equipe segue junto, como recado interno
+    if (a.note) await tx.insert(paComments).values({ pieceId: peca, versionId: versao, author: autor.autor_nome, fromClient: false, internal: true, body: `Antes de usar: ${a.note}` });
     return data;
   });
 }

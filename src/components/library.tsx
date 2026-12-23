@@ -112,7 +112,9 @@ function Arte({ a, dados, hoje, pending, run, avisa }: { a: ArteGuardada; dados:
 /** O cartão some do banco quando dá certo, então a mensagem fica na tela. */
 function Levar({ a, dados, hoje, pending, run }: { a: ArteGuardada; dados: BibliotecaDados; hoje: string; pending: boolean; run: Run }) {
   const [open, setOpen] = useState(false);
-  const [vaga, setVaga] = useState(dados.vagas.find((v) => SEM_TEMA.test(v.titulo))?.id ?? "");
+  const [escolha, setVaga] = useState<string | null>(null);
+  // a vaga escolhida pode ter sido ocupada enquanto a tela estava aberta
+  const vaga = escolha === "" || dados.vagas.some((v) => v.id === escolha) ? escolha! : (dados.vagas.find((v) => SEM_TEMA.test(v.titulo))?.id ?? "");
   const [data, setData] = useState("");
   return (
     <Dialog open={open} onOpenChange={setOpen}>
