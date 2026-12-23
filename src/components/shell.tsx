@@ -13,6 +13,7 @@ import {
   House,
   Layers,
   LogOut,
+  Mail,
   PanelLeft,
   Plug,
   Settings2,
@@ -30,6 +31,7 @@ const ICONS: Record<Area, LucideIcon> = {
   funil: Filter,
   entregas: Layers,
   social: Smartphone,
+  email: Mail,
   grana: Wallet,
   clientes: Building2,
   tarefas: CircleCheckBig,
@@ -43,6 +45,7 @@ const HREF: Record<Area, string> = {
   funil: "/leads",
   entregas: "/entregas",
   social: "/social",
+  email: "/email",
   grana: "/erp",
   clientes: "/clientes",
   tarefas: "/tarefas",
@@ -51,7 +54,7 @@ const HREF: Record<Area, string> = {
   integracoes: "/integracoes",
   cadastros: "/cadastros",
 };
-const ORDEM: Area[] = ["hoje", "funil", "entregas", "social", "grana", "clientes", "tarefas", "calendario", "livro", "integracoes", "cadastros"];
+const ORDEM: Area[] = ["hoje", "funil", "entregas", "social", "email", "grana", "clientes", "tarefas", "calendario", "livro", "integracoes", "cadastros"];
 const PRINCIPAIS: Area[] = ["hoje", "funil", "entregas", "social"];
 const SO_ADMIN: Area[] = ["grana"];
 const VOLTA = 56.55; // perímetro do anel

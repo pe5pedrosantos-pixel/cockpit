@@ -14,7 +14,7 @@ export function Input({
 export function Textarea({
   className,
   ...props
-}: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+}: React.ComponentProps<"textarea">) {
   return (
     <textarea className={cn(field, "min-h-[76px] py-2", className)} {...props} />
   );
@@ -33,7 +33,7 @@ export function Label({
 }: React.LabelHTMLAttributes<HTMLLabelElement>) {
   return (
     <label
-      className={cn("text-[14px] font-semibold text-ink-muted", className)}
+      className={cn("block text-[14px] font-semibold text-ink-muted", className)}
       {...props}
     />
   );

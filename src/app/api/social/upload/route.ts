@@ -25,7 +25,7 @@ export async function POST(request: Request) {
       body,
       request,
       onBeforeGenerateToken: async (pathname) => {
-        if (!pathname.startsWith("social/")) throw new Error("Caminho inválido");
+        if (!/^(social|email)\//.test(pathname)) throw new Error("Caminho inválido");
         return {
           allowedContentTypes: ALLOWED,
           maximumSizeInBytes: 500 * 1024 * 1024,

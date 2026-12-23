@@ -650,3 +650,132 @@ export const bookSettings = pgTable("book_settings", {
   shippingAvg: numeric("shipping_avg", { precision: 10, scale: 2 }).notNull().default("0"),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
+
+// ─── E-mail marketing: uma base, uma conta de envio e um visual por marca ──
+// SQL idempotente em drizzle/0009_email_marketing.sql
+
+const quando = (nome: string) => timestamp(nome, { withTimezone: true });
+
+export const emBrands = pgTable("em_brands", {
+  id: serial("id").primaryKey(),
+  /** endereço do webhook; não é segredo, mas também não é adivinhável */
+  publicId: text("public_id").notNull().unique(),
+  companyId: integer("company_id").references(() => companies.id, { onDelete: "set null" }),
+  name: text("name").notNull(),
+  slug: text("slug").notNull().unique(),
+  color: text("color").notNull().default("#6a2be0"),
+  logoUrl: text("logo_url"),
+  provider: text("provider"),
+  apiKeyEnc: text("api_key_enc"),
+  apiKeyHint: text("api_key_hint"),
+  webhookId: text("webhook_id"),
+  webhookSecretEnc: text("webhook_secret_enc"),
+  domain: text("domain"),
+  domainId: text("domain_id"),
+  domainStatus: text("domain_status"),
+  domainRecords: jsonb("domain_records"),
+  fromName: text("from_name"),
+  fromLocal: text("from_local"),
+  replyTo: text("reply_to"),
+  footerAddress: text("footer_address"),
+  footerReason: text("footer_reason"),
+  dailyLimit: integer("daily_limit").notNull().default(100),
+  testedAt: timestamp("tested_at"),
+  paused: boolean("paused").notNull().default(false),
+  pauseReason: text("pause_reason"),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const emContacts = pgTable("em_contacts", {
+  id: serial("id").primaryKey(),
+  brandId: integer("brand_id").notNull().references(() => emBrands.id, { onDelete: "cascade" }),
+  email: text("email").notNull(),
+  name: text("name"),
+  phone: text("phone"),
+  organization: text("organization"),
+  jobTitle: text("job_title"),
+  area: text("area"),
+  seniority: text("seniority"),
+  uf: text("uf"),
+  city: text("city"),
+  relation: text("relation"),
+  source: text("source"),
+  consent: text("consent").notNull(),
+  status: text("status").notNull().default("ativo"),
+  statusAt: timestamp("status_at"),
+  tags: text("tags").array().notNull().default([]),
+  notes: text("notes"),
+  lastSentAt: timestamp("last_sent_at"),
+  lastOpenedAt: timestamp("last_opened_at"),
+  lastClickedAt: timestamp("last_clicked_at"),
+  createdBy: text("created_by"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (t) => [uniqueIndex("em_contacts_brand_id_email_key").on(t.brandId, t.email)]);
+
+export const emSegments = pgTable("em_segments", {
+  id: serial("id").primaryKey(),
+  brandId: integer("brand_id").notNull().references(() => emBrands.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  rules: jsonb("rules").notNull().default([]),
+  createdBy: text("created_by"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const emCampaigns = pgTable("em_campaigns", {
+  id: serial("id").primaryKey(),
+  brandId: integer("brand_id").notNull().references(() => emBrands.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  subject: text("subject").notNull().default(""),
+  preheader: text("preheader").notNull().default(""),
+  blocks: jsonb("blocks").notNull().default([]),
+  segmentId: integer("segment_id").references(() => emSegments.id, { onDelete: "set null" }),
+  audience: text("audience"),
+  status: text("status").notNull().default("rascunho"),
+  statusNote: text("status_note"),
+  scheduledAt: quando("scheduled_at"),
+  sentAt: quando("sent_at"),
+  createdBy: text("created_by"),
+  approvedBy: text("approved_by"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const emSends = pgTable("em_sends", {
+  id: serial("id").primaryKey(),
+  brandId: integer("brand_id").notNull().references(() => emBrands.id, { onDelete: "cascade" }),
+  campaignId: integer("campaign_id").notNull().references(() => emCampaigns.id, { onDelete: "cascade" }),
+  contactId: integer("contact_id").references(() => emContacts.id, { onDelete: "set null" }),
+  email: text("email").notNull(),
+  token: text("token").notNull().unique(),
+  status: text("status").notNull().default("fila"),
+  batchKey: text("batch_key"),
+  claimedAt: quando("claimed_at"),
+  providerId: text("provider_id"),
+  error: text("error"),
+  sentAt: quando("sent_at"),
+  deliveredAt: quando("delivered_at"),
+  openedAt: quando("opened_at"),
+  openCount: integer("open_count").notNull().default(0),
+  clickedAt: quando("clicked_at"),
+  clickCount: integer("click_count").notNull().default(0),
+  unsubscribedAt: quando("unsubscribed_at"),
+});
+
+export const emEvents = pgTable("em_events", {
+  id: serial("id").primaryKey(),
+  eventId: text("event_id").notNull(),
+  brandId: integer("brand_id").notNull().references(() => emBrands.id, { onDelete: "cascade" }),
+  sendId: integer("send_id").references(() => emSends.id, { onDelete: "cascade" }),
+  type: text("type").notNull(),
+  url: text("url"),
+  at: quando("at").defaultNow().notNull(),
+});
+
+export type EmBrand = typeof emBrands.$inferSelect;
+export type EmContact = typeof emContacts.$inferSelect;
+export type EmCampaign = typeof emCampaigns.$inferSelect;
+export type EmSend = typeof emSends.$inferSelect;
