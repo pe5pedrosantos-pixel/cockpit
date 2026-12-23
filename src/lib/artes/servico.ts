@@ -5,11 +5,11 @@
  */
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { paClients, paComments, paFiles, paNotices, paPieces, paVersions, type PaFile, type PaVersion } from "@/lib/db/schema";
+import { paClients, paComments, paFiles, paKnowledge, paNotices, paPieces, paVersions, type PaFile, type PaVersion } from "@/lib/db/schema";
 import type { Cliente } from "./acesso";
-import { diasEntre, hojeSP, lerMidias, primeiroNome, tipoDaMidia, type Midia, type STATUS_DO_CLIENTE } from "./regras";
+import { diasEntre, hojeSP, lerMarca, lerMidias, primeiroNome, tipoDaMidia, type Marca, type Midia, type STATUS_DO_CLIENTE } from "./regras";
 
 export class ArtesError extends Error {}
 
@@ -37,7 +37,7 @@ const agrupar = <T, K>(l: T[], k: (x: T) => K) => {
 export async function getPainel() {
   const [clientes, pecas] = await Promise.all([
     db.select().from(paClients).where(eq(paClients.isActive, true)).orderBy(paClients.sort, paClients.name),
-    db.select().from(paPieces).where(sql`${paPieces.status} <> 'novo'`),
+    db.select().from(paPieces),
   ]);
   const hoje = hojeSP();
   const ativos = new Set(clientes.map((c) => c.id));
@@ -68,6 +68,7 @@ export async function getPainel() {
         data_pub: p.pubDate,
         legenda: p.caption,
         cta: p.cta,
+        briefing: p.briefing,
         status: p.status,
         versao: v ? { id: v.id, n: v.n, midias: lerMidias(v.media) } : null,
         aval: v?.teamDecision === "aprovado" ? { por: v.teamBy, em: iso(v.teamAt) } : null,
@@ -308,6 +309,40 @@ export async function tirarArquivo(quem: Cliente, id: number) {
     .where(and(eq(paFiles.id, id), eq(paFiles.clientId, quem.cliente.id), eq(paFiles.fromClient, true)))
     .returning({ id: paFiles.id });
   if (r.length === 0) throw new ArtesError("Este arquivo foi colocado pela equipe. Peça para tirar por um recado.");
+}
+
+// ─── marcas e arquivos, lado da equipe ────────────────────────────────────
+
+export async function getMarcas(clienteId?: string) {
+  const clientes = await db.select().from(paClients).where(eq(paClients.isActive, true)).orderBy(paClients.sort, paClients.name);
+  const atual = clientes.find((c) => c.id === clienteId) ?? clientes[0];
+  if (!atual) return null;
+  const [arquivos, manuais] = await Promise.all([
+    arquivosDe(atual.id),
+    db.select().from(paKnowledge).where(or(eq(paKnowledge.clientId, atual.id), isNull(paKnowledge.clientId))).orderBy(paKnowledge.title),
+  ]);
+  return {
+    clientes: clientes.map((c) => ({ id: c.id, nome: c.name })),
+    atual: { id: atual.id, nome: atual.name, cor: atual.color, marca: lerMarca(atual.brand) },
+    arquivos: arquivos.map((a) => ({ id: a.id, nome: a.name, url: a.url, tipo: a.contentType, tamanho: a.size, especie: a.kind, fundo: a.variant, autor: a.author, doCliente: a.fromClient, em: a.createdAt.toISOString() })),
+    manuais: manuais.map((k) => ({ id: k.id, titulo: k.title, texto: k.body })),
+  };
+}
+export type MarcasDaEquipe = NonNullable<Awaited<ReturnType<typeof getMarcas>>>;
+
+export async function salvarMarca(clienteId: string, d: { nome: string; cor: string; marca: Marca }) {
+  const r = await db.update(paClients).set({ name: d.nome, color: d.cor, brand: d.marca, updatedAt: new Date() }).where(eq(paClients.id, clienteId)).returning({ id: paClients.id });
+  if (r.length === 0) throw new ArtesError("Cliente não encontrado.");
+}
+
+export async function guardarArquivosDaEquipe(clienteId: string, autor: string, l: { url: string; nome: string; tipo: string; tamanho: number; especie: string; fundo: string | null }[]) {
+  const [c] = await db.select({ id: paClients.id }).from(paClients).where(eq(paClients.id, clienteId));
+  if (!c) throw new ArtesError("Cliente não encontrado.");
+  await db.insert(paFiles).values(l.map((a) => ({ clientId: clienteId, kind: a.especie, name: a.nome, url: a.url, contentType: a.tipo, size: a.tamanho, variant: a.fundo, author: autor })));
+}
+
+export async function tirarArquivoDaEquipe(id: number) {
+  await db.delete(paFiles).where(eq(paFiles.id, id));
 }
 
 export const clientesDasPecas = async (ids: string[]) =>

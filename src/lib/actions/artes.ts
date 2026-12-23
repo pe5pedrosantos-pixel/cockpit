@@ -5,7 +5,7 @@ import { after } from "next/server";
 import { z } from "zod";
 import { getSession } from "@/lib/auth";
 import { avisarDepois, criarAcessoCliente, desativarAcessoCliente, lembrarCliente, ligarAvisos } from "@/lib/artes/avisos";
-import { ArtesError, clientesDasPecas, decidir, enviarArte, registrarPublicacao, type Autor } from "@/lib/artes/servico";
+import { ArtesError, arquivoDoCliente, clientesDasPecas, decidir, enviarArte, guardarArquivosDaEquipe, registrarPublicacao, salvarMarca, tirarArquivoDaEquipe, type Autor } from "@/lib/artes/servico";
 
 type Result = { ok: boolean; message: string };
 
@@ -136,5 +136,57 @@ export async function desativarAcesso(email: string): Promise<Result> {
     await soAdmin();
     await desativarAcessoCliente({ email: z.email().parse(email), ...autor });
     return "Acesso desativado.";
+  });
+}
+
+// ─── marcas e arquivos ────────────────────────────────────────────────────
+
+const curto = z.string().trim().max(300);
+const longo = z.string().trim().max(4000);
+const linhas = z.array(z.string().trim().min(1).max(500)).max(60);
+const hex = z.string().trim().regex(/^#[0-9a-fA-F]{6}$/, "Confira a cor: use o código com 6 letras ou números, como #AADC21.");
+const site = z.union([z.literal(""), z.url({ protocol: /^https$/, error: "Os links precisam começar com https://" }).max(500)]);
+const marcaEditada = z.object({
+  nome: z.string().trim().min(2, "Escreva o nome da marca.").max(80),
+  cor: hex,
+  marca: z.object({
+    tagline: curto, descricao: longo, publico: longo, tom: longo, assinatura: curto,
+    cores: z.array(z.object({ hex, nome: curto, uso: curto })).max(20),
+    fontes: z.array(z.object({ nome: curto.min(1, "Dê um nome para cada letra."), uso: curto })).max(12),
+    pilares: linhas, redes: linhas, formatos: linhas, segmentos: linhas, proibido: linhas, ctas: linhas, pendencias: linhas,
+    links: z.object({ site, instagram: site, linkedin: site, youtube: site }),
+  }),
+});
+
+export async function salvarMarcaAction(clienteId: string, input: z.infer<typeof marcaEditada>): Promise<Result> {
+  return run(async () => {
+    await salvarMarca(id.parse(clienteId), marcaEditada.parse(input));
+    return "Marca salva. O cliente já vê a versão nova.";
+  });
+}
+
+const arquivoNovo = z.object({
+  url: z.url().max(1000),
+  nome: z.string().trim().min(1).max(200),
+  tipo: z.string().max(120),
+  tamanho: z.number().int().min(0),
+  especie: z.enum(["logo", "documento", "material"]),
+  fundo: z.enum(["claro", "escuro", "destaque"]).nullable(),
+});
+
+export async function enviarArquivosDaEquipe(clienteId: string, itens: z.infer<typeof arquivoNovo>[]): Promise<Result> {
+  return run(async (autor) => {
+    const c = id.parse(clienteId);
+    const l = z.array(arquivoNovo).min(1).max(20).parse(itens);
+    if (l.some((a) => !arquivoDoCliente(a.url, c, "arquivos"))) throw new ArtesError("Os arquivos precisam ser enviados por aqui.");
+    await guardarArquivosDaEquipe(c, autor.autor_nome, l);
+    return l.length === 1 ? "Arquivo guardado. O cliente já vê." : `${l.length} arquivos guardados. O cliente já vê.`;
+  });
+}
+
+export async function excluirArquivoDaEquipe(arquivoId: number): Promise<Result> {
+  return run(async () => {
+    await tirarArquivoDaEquipe(z.number().int().positive().parse(arquivoId));
+    return "Arquivo tirado da lista.";
   });
 }

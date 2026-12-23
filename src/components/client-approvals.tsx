@@ -17,9 +17,10 @@ import { Input, Label, Select, Textarea } from "@/components/ui/input";
 import { Seg } from "@/components/motion/seg";
 import { cn } from "@/lib/utils";
 
-type Aba = "interna" | "ajuste" | "cliente" | "aprovadas";
+type Aba = "fazer" | "interna" | "ajuste" | "cliente" | "aprovadas";
 
 const ABAS: { key: Aba; label: string; status: string[]; vazio: string }[] = [
+  { key: "fazer", label: "A fazer", status: ["novo"], vazio: "Nenhuma arte na fila para criar." },
   { key: "interna", label: "Seu OK", status: ["revisao_interna"], vazio: "Nenhuma arte esperando a aprovação de vocês." },
   { key: "ajuste", label: "Para ajustar", status: ["ajuste", "producao"], vazio: "Nada para ajustar." },
   { key: "cliente", label: "Com o cliente", status: ["aprovacao"], vazio: "Nenhuma arte com o cliente agora." },
@@ -76,6 +77,9 @@ export function ClientApprovals({ painel, hoje, uploadEnabled }: { painel: Paine
                 <option key={c.id} value={c.id}>{c.nome}</option>
               ))}
             </Select>
+            <Button asChild variant="outline">
+              <Link href={`/entregas/marcas${cliente ? `?cliente=${cliente}` : ""}`}>Marcas e arquivos</Link>
+            </Button>
             <Button asChild variant="outline">
               <Link href="/entregas/avisos">Avisos e acessos</Link>
             </Button>
@@ -159,6 +163,12 @@ function Cartao({ e, painel, hoje, uploadEnabled, pending, run }: {
           </div>
         </div>
 
+        {e.status === "novo" && e.briefing && (
+          <details>
+            <summary className="cursor-pointer text-[14.5px] font-semibold">Briefing</summary>
+            <p className="mt-1.5 whitespace-pre-line text-[14.5px] text-ink-muted [overflow-wrap:anywhere]">{e.briefing}</p>
+          </details>
+        )}
         {e.legenda && (
           <details>
             <summary className="cursor-pointer text-[14.5px] font-semibold">Legenda</summary>
@@ -217,7 +227,7 @@ function Cartao({ e, painel, hoje, uploadEnabled, pending, run }: {
             </div>
           </div>
         )}
-        {(e.status === "ajuste" || e.status === "producao") && <EnviarArte painel={painel} uploadEnabled={uploadEnabled} base={e} />}
+        {(e.status === "novo" || e.status === "ajuste" || e.status === "producao") && <EnviarArte painel={painel} uploadEnabled={uploadEnabled} base={e} />}
         {e.status === "aprovado" && (
           <form
             className="flex flex-wrap gap-2"
@@ -293,12 +303,12 @@ function EnviarArte({ painel, uploadEnabled, base }: { painel: PainelArtes; uplo
       <DialogTrigger asChild>
         <Button variant={base ? "outline" : undefined} className={cn(base && "self-start")}>
           {!base && <Plus className="h-4 w-4" />}
-          {base ? "Enviar nova versão" : "Enviar arte"}
+          {base?.versao ? "Enviar nova versão" : base ? "Enviar a arte pronta" : "Enviar arte"}
         </Button>
       </DialogTrigger>
       <DialogContent
         side
-        title={base ? "Nova versão" : "Enviar arte"}
+        title={base?.versao ? "Nova versão" : "Enviar arte"}
         description="Ela entra na aprovação interna. O cliente só recebe depois do OK de vocês."
         className="max-w-[34rem]"
       >

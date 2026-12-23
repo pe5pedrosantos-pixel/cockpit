@@ -18,7 +18,7 @@ export default async function MarcaPage() {
   const logos = arquivos.filter((a) => a.kind === "logo");
   const cor = corValida(quem.cliente.color);
   const links = Object.entries(m.links).filter(([k, v]) => REDE[k] && /^https:\/\//.test(v));
-  const vazia = m.cores.length + m.fontes.length + m.pilares.length + logos.length === 0 && !m.descricao && !m.tom;
+  const vazia = m.cores.length + m.fontes.length + m.pilares.length + logos.length === 0 && !m.tom;
   const clara = m.cores.map((c) => c.hex).find((h) => tintaSobre(corValida(h)) === "#15161a" && h.toUpperCase() !== cor.toUpperCase()) ?? "#ffffff";
   const escura = m.cores.map((c) => c.hex).find((h) => tintaSobre(corValida(h)) === "#ffffff") ?? "#15161a";
   const fundo = (v: string | null) => (v === "escuro" ? corValida(escura) : v === "destaque" ? cor : clara);

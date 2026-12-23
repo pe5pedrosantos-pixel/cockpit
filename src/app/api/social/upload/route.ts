@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
+import { MAX_ARQUIVO_BYTES, TIPOS_DE_ARQUIVO } from "@/lib/artes/regras";
 import { getSession } from "@/lib/auth";
 
 /**
@@ -25,6 +26,8 @@ export async function POST(request: Request) {
       body,
       request,
       onBeforeGenerateToken: async (pathname) => {
+        // arquivos da marca do cliente, mandados pela equipe
+        if (/^cliente\/[\w-]+\/arquivos\/[^/]+$/.test(pathname)) return { allowedContentTypes: TIPOS_DE_ARQUIVO, maximumSizeInBytes: MAX_ARQUIVO_BYTES, addRandomSuffix: true };
         if (!/^(social|email)\//.test(pathname)) throw new Error("Caminho inválido");
         return {
           allowedContentTypes: ALLOWED,

@@ -49,10 +49,10 @@ export const marcaSchema = z.object({
 export type Marca = z.infer<typeof marcaSchema>;
 export const lerMarca = (v: unknown): Marca => marcaSchema.parse(v && typeof v === "object" ? v : {});
 
-export type MarcaPublica = Omit<Marca, "proibido" | "ctas" | "pendencias" | "assinatura">;
+export type MarcaPublica = Omit<Marca, "descricao" | "segmentos" | "redes" | "formatos" | "proibido" | "ctas" | "pendencias" | "assinatura">;
 export function marcaParaCliente(m: Marca): MarcaPublica {
-  const { tagline, descricao, publico, tom, cores, fontes, pilares, redes, formatos, segmentos, links } = m;
-  return { tagline, descricao, publico, tom, cores, fontes, pilares, redes, formatos, segmentos, links };
+  const { tagline, publico, tom, cores, fontes, pilares, links } = m;
+  return { tagline, publico, tom, cores, fontes, pilares, links };
 }
 
 // ─── datas ────────────────────────────────────────────────────────────────
