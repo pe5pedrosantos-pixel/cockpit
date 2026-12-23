@@ -5,7 +5,7 @@ import { after } from "next/server";
 import { z } from "zod";
 import { getSession } from "@/lib/auth";
 import { avisarDepois, criarAcessoCliente, desativarAcessoCliente, lembrarCliente, ligarAvisos } from "@/lib/artes/avisos";
-import { ArtesError, arquivoDoCliente, clientesDasPecas, decidir, enviarArte, guardarArquivosDaEquipe, registrarPublicacao, salvarMarca, tirarArquivoDaEquipe, type Autor } from "@/lib/artes/servico";
+import { ArtesError, arquivoDoCliente, clientesDasPecas, decidir, enviarArte, guardarArquivosDaEquipe, guardarManuais, registrarPublicacao, salvarMarca, tirarArquivoDaEquipe, tirarManual, type Autor } from "@/lib/artes/servico";
 
 type Result = { ok: boolean; message: string };
 
@@ -188,5 +188,24 @@ export async function excluirArquivoDaEquipe(arquivoId: number): Promise<Result>
   return run(async () => {
     await tirarArquivoDaEquipe(z.number().int().positive().parse(arquivoId));
     return "Arquivo tirado da lista.";
+  });
+}
+
+export async function salvarManuais(clienteId: string | null, itens: { titulo: string; texto: string }[]): Promise<Result> {
+  return run(async () => {
+    const l = z
+      .array(z.object({ titulo: z.string().trim().min(2, "Dê um título ao manual.").max(200), texto: z.string().trim().min(1, "O manual está vazio.").max(200_000, "O texto é longo demais.") }))
+      .min(1)
+      .max(20)
+      .parse(itens);
+    await guardarManuais(clienteId === null ? null : id.parse(clienteId), l);
+    return l.length === 1 ? "Manual guardado." : `${l.length} manuais guardados.`;
+  });
+}
+
+export async function excluirManual(manualId: number): Promise<Result> {
+  return run(async () => {
+    await tirarManual(z.number().int().positive().parse(manualId));
+    return "Manual excluído.";
   });
 }

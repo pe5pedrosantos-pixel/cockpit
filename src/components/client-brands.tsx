@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { upload } from "@vercel/blob/client";
 import { Download, Plus, Trash2 } from "lucide-react";
-import { enviarArquivosDaEquipe, excluirArquivoDaEquipe, salvarMarcaAction } from "@/lib/actions/artes";
+import { enviarArquivosDaEquipe, excluirArquivoDaEquipe, excluirManual, salvarManuais, salvarMarcaAction } from "@/lib/actions/artes";
 import type { MarcasDaEquipe } from "@/lib/artes/servico";
 import { MAX_ARQUIVO_BYTES, TIPOS_DE_ARQUIVO } from "@/lib/artes/regras";
 import { Feedback, useAction } from "@/components/social/bits";
@@ -44,17 +44,7 @@ export function ClientBrands({ dados, uploadEnabled }: { dados: MarcasDaEquipe; 
       {aba === "arquivos" && <Arquivos dados={dados} uploadEnabled={uploadEnabled} acao={acao} />}
       {/* fica montada para não perder o que foi digitado ao trocar de aba */}
       <div hidden={aba !== "marca"}><EditarMarca atual={atual} acao={acao} /></div>
-      {aba === "manuais" && (
-        <section className="painel">
-          <h2>Manuais e regras, só para a equipe</h2>
-          {dados.manuais.length === 0 ? <p className="text-ink-muted">Nenhum manual guardado.</p> : dados.manuais.map((m) => (
-            <details key={m.id} className="border-t border-border py-3 first-of-type:border-0">
-              <summary className="cursor-pointer py-1 font-semibold">{m.titulo}</summary>
-              <p className="mt-2 max-w-[75ch] whitespace-pre-line [overflow-wrap:anywhere]">{m.texto}</p>
-            </details>
-          ))}
-        </section>
-      )}
+      {aba === "manuais" && <Manuais dados={dados} acao={acao} />}
     </>
   );
 }
@@ -132,6 +122,54 @@ function Arquivos({ dados, uploadEnabled, acao }: { dados: MarcasDaEquipe; uploa
         )}
       </section>
     </>
+  );
+}
+
+/** Regras e manuais que só a equipe lê. Aceita texto colado ou arquivos .md e .txt. */
+function Manuais({ dados, acao }: { dados: MarcasDaEquipe; acao: Acao }) {
+  const { pending, run, setMsg } = acao;
+  const [edita, setEdita] = useState<{ titulo: string; texto: string } | null>(null);
+  const [todas, setTodas] = useState(false);
+  const [tirar, setTirar] = useState<number | null>(null);
+  const campo = useRef<HTMLInputElement>(null);
+  const alvo = todas ? null : dados.atual.id;
+
+  const ler = (fs: File[]) => {
+    if (fs.length === 0) return;
+    if (fs.some((f) => !/\.(md|txt)$/i.test(f.name) || f.size > 400_000)) return setMsg({ ok: false, text: "Use arquivos de texto .md ou .txt, até 400 KB." });
+    run(async () => salvarManuais(alvo, await Promise.all(fs.map(async (f) => ({ titulo: f.name.replace(/\.(md|txt)$/i, ""), texto: await f.text() })))));
+  };
+
+  return (
+    <section className="painel">
+      <div className="lin mb-3 items-center">
+        <h2 className="!mb-0">Manuais e regras, só para a equipe</h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-[14.5px]"><input type="checkbox" className="h-5 w-5" checked={todas} onChange={(e) => setTodas(e.target.checked)} /> Vale para todas as marcas</label>
+          <Button variant="outline" disabled={pending} onClick={() => campo.current?.click()}>Enviar .md ou .txt</Button>
+          <Button disabled={pending} onClick={() => setEdita({ titulo: "", texto: "" })}><Plus className="h-4 w-4" /> Escrever</Button>
+          <input ref={campo} type="file" multiple hidden accept=".md,.txt,text/plain,text/markdown" aria-label="Arquivos de manual" onChange={(e) => { ler([...(e.target.files ?? [])]); e.target.value = ""; }} />
+        </div>
+      </div>
+      {edita && (
+        <form className="mb-4 flex flex-col gap-3 rounded-[18px] bg-soft p-4" onSubmit={(e) => { e.preventDefault(); run(() => salvarManuais(alvo, [edita]), (r) => r.ok && setEdita(null)); }}>
+          <div><Label htmlFor="mn-t">Título</Label><Input id="mn-t" required maxLength={200} value={edita.titulo} onChange={(e) => setEdita({ ...edita, titulo: e.target.value })} /></div>
+          <div><Label htmlFor="mn-x">Texto</Label><Textarea id="mn-x" required rows={14} value={edita.texto} onChange={(e) => setEdita({ ...edita, texto: e.target.value })} /></div>
+          <p className="text-[14.5px] text-ink-muted">Se já existe um com o mesmo título, o texto novo entra no lugar.</p>
+          <div className="flex gap-2"><Button disabled={pending}>Guardar</Button><Button type="button" variant="ghost" onClick={() => setEdita(null)}>Cancelar</Button></div>
+        </form>
+      )}
+      {dados.manuais.length === 0 ? <p className="text-ink-muted">Nenhum manual guardado.</p> : dados.manuais.map((m) => (
+        <details key={m.id} className="border-t border-border py-3 first-of-type:border-0">
+          <summary className="cursor-pointer py-1 font-semibold">{m.titulo}{m.deTodas && <Badge className="ml-2">Todas as marcas</Badge>}</summary>
+          <div className="my-2 flex gap-2">
+            <Button size="sm" variant="outline" onClick={() => { setTodas(m.deTodas); setEdita({ titulo: m.titulo, texto: m.texto }); }}>Editar</Button>
+            {tirar === m.id ? <><Button size="sm" variant="danger" disabled={pending} onClick={() => run(() => excluirManual(m.id), () => setTirar(null))}>Excluir de vez</Button><Button size="sm" variant="ghost" onClick={() => setTirar(null)}>Não</Button></> : <Button size="sm" variant="ghost" onClick={() => setTirar(m.id)}>Excluir</Button>}
+          </div>
+          <p className="max-w-[75ch] whitespace-pre-line [overflow-wrap:anywhere]">{m.texto}</p>
+        </details>
+      ))}
+    </section>
   );
 }
 

@@ -325,7 +325,7 @@ export async function getMarcas(clienteId?: string) {
     clientes: clientes.map((c) => ({ id: c.id, nome: c.name })),
     atual: { id: atual.id, nome: atual.name, cor: atual.color, marca: lerMarca(atual.brand) },
     arquivos: arquivos.map((a) => ({ id: a.id, nome: a.name, url: a.url, tipo: a.contentType, tamanho: a.size, especie: a.kind, fundo: a.variant, autor: a.author, doCliente: a.fromClient, em: a.createdAt.toISOString() })),
-    manuais: manuais.map((k) => ({ id: k.id, titulo: k.title, texto: k.body })),
+    manuais: manuais.map((k) => ({ id: k.id, titulo: k.title, texto: k.body, deTodas: k.clientId === null })),
   };
 }
 export type MarcasDaEquipe = NonNullable<Awaited<ReturnType<typeof getMarcas>>>;
@@ -343,6 +343,21 @@ export async function guardarArquivosDaEquipe(clienteId: string, autor: string, 
 
 export async function tirarArquivoDaEquipe(id: number) {
   await db.delete(paFiles).where(eq(paFiles.id, id));
+}
+
+/** Manuais são só da equipe. Mesmo título na mesma marca troca o texto, não duplica. */
+export async function guardarManuais(clienteId: string | null, l: { titulo: string; texto: string }[]) {
+  await db.transaction(async (tx) => {
+    for (const m of l) {
+      const onde = and(clienteId ? eq(paKnowledge.clientId, clienteId) : isNull(paKnowledge.clientId), eq(paKnowledge.title, m.titulo));
+      const r = await tx.update(paKnowledge).set({ body: m.texto, updatedAt: new Date() }).where(onde).returning({ id: paKnowledge.id });
+      if (r.length === 0) await tx.insert(paKnowledge).values({ clientId: clienteId, title: m.titulo, body: m.texto });
+    }
+  });
+}
+
+export async function tirarManual(id: number) {
+  await db.delete(paKnowledge).where(eq(paKnowledge.id, id));
 }
 
 export const clientesDasPecas = async (ids: string[]) =>
