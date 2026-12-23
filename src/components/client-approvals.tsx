@@ -5,7 +5,9 @@ import Link from "next/link";
 import { upload } from "@vercel/blob/client";
 import { Plus } from "lucide-react";
 import { aprovarParaCliente, enviarParaAprovacao, lembrarAgora, marcarPublicada, pedirAjusteInterno } from "@/lib/actions/artes";
+import { devolverAoBanco } from "@/lib/actions/biblioteca";
 import type { Entrega, PainelArtes } from "@/lib/artes/servico";
+import { FORMATOS, REDES } from "@/lib/artes/regras";
 import { Feedback, useAction } from "@/components/social/bits";
 import { MediaGallery } from "@/components/social/media-gallery";
 import type { MediaData } from "@/components/social/types";
@@ -26,9 +28,6 @@ const ABAS: { key: Aba; label: string; status: string[]; vazio: string }[] = [
   { key: "cliente", label: "Com o cliente", status: ["aprovacao"], vazio: "Nenhuma arte com o cliente agora." },
   { key: "aprovadas", label: "Aprovadas", status: ["aprovado", "publicado"], vazio: "Nenhuma arte aprovada pelo cliente ainda." },
 ];
-
-const REDES = ["Instagram + LinkedIn", "Instagram", "LinkedIn", "YouTube"];
-const FORMATOS = ["Post (imagem)", "Carrossel 4:5", "Reels 9:16", "Stories 9:16", "Vídeo", "Artigo"];
 
 const dias = (de: string, ate: string) => Math.round((Date.parse(`${ate}T00:00:00Z`) - Date.parse(`${de}T00:00:00Z`)) / 86_400_000);
 const dm = (iso: string) => iso.slice(0, 10).split("-").reverse().slice(0, 2).join("/");
@@ -216,6 +215,7 @@ function Cartao({ e, painel, hoje, uploadEnabled, pending, run }: {
               {pending ? "Enviando" : "Aprovar e mandar ao cliente"}
             </Button>
             <Button variant="outline" disabled={pending} onClick={() => setAjustando(true)}>Pedir ajuste</Button>
+            {!e.cliente_viu && <Button variant="ghost" disabled={pending} onClick={() => run(() => devolverAoBanco(e.id, e.versao!.id))}>Guardar na Biblioteca</Button>}
           </div>
         )}
         {ajustando && e.versao && (

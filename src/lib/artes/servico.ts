@@ -72,6 +72,7 @@ export async function getPainel() {
         status: p.status,
         versao: v ? { id: v.id, n: v.n, midias: lerMidias(v.media) } : null,
         aval: v?.teamDecision === "aprovado" ? { por: v.teamBy, em: iso(v.teamAt) } : null,
+        cliente_viu: (vs.get(p.id) ?? []).some((x) => x.teamDecision === "aprovado"),
         decisao: v?.decision ? { tipo: v.decision, por: v.decidedBy, em: iso(v.decidedAt) } : null,
         comentarios: (rs.get(p.id) ?? []).map((c) => ({
           id: String(c.id),

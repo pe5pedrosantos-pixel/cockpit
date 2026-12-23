@@ -121,3 +121,16 @@ export const TIPOS_DE_ARQUIVO = [
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 ];
 export const MAX_ARQUIVO_BYTES = 200 * 1024 * 1024;
+
+// ─── biblioteca ───────────────────────────────────────────────────────────
+export const REDES = ["Instagram + LinkedIn", "Instagram", "LinkedIn", "YouTube"];
+export const FORMATOS = ["Post (imagem)", "Carrossel 4:5", "Reels 9:16", "Stories 9:16", "Vídeo", "Artigo"];
+
+/** O mesmo post tem vários endereços (/p/, /reel/, com parâmetros). A chave é o código dele. */
+export function chaveDoLink(url: string) {
+  const ig = url.match(/instagram\.com\/(?:[\w.]+\/)?(?:p|reel|tv)\/([\w-]+)/);
+  if (ig) return `ig:${ig[1]}`;
+  const li = url.match(/linkedin\.com\/.*?(\d{17,20})/);
+  return li ? `li:${li[1]}` : url.replace(/[?#].*$/, "").replace(/\/$/, "");
+}
+export const redeDoLink = (url: string) => (/instagram\.com/.test(url) ? "instagram" : /linkedin\.com/.test(url) ? "linkedin" : null);

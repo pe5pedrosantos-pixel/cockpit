@@ -11,6 +11,7 @@ import {
   Ellipsis,
   Filter,
   House,
+  Images,
   Layers,
   LogOut,
   Mail,
@@ -30,6 +31,7 @@ const ICONS: Record<Area, LucideIcon> = {
   hoje: House,
   funil: Filter,
   entregas: Layers,
+  biblioteca: Images,
   social: Smartphone,
   email: Mail,
   grana: Wallet,
@@ -44,6 +46,7 @@ const HREF: Record<Area, string> = {
   hoje: "/",
   funil: "/leads",
   entregas: "/entregas",
+  biblioteca: "/biblioteca",
   social: "/social",
   email: "/email",
   grana: "/erp",
@@ -54,7 +57,7 @@ const HREF: Record<Area, string> = {
   integracoes: "/integracoes",
   cadastros: "/cadastros",
 };
-const ORDEM: Area[] = ["hoje", "funil", "entregas", "social", "email", "grana", "clientes", "tarefas", "calendario", "livro", "integracoes", "cadastros"];
+const ORDEM: Area[] = ["hoje", "funil", "entregas", "biblioteca", "social", "email", "grana", "clientes", "tarefas", "calendario", "livro", "integracoes", "cadastros"];
 const PRINCIPAIS: Area[] = ["hoje", "funil", "entregas", "social"];
 const SO_ADMIN: Area[] = ["grana"];
 const VOLTA = 56.55; // perímetro do anel

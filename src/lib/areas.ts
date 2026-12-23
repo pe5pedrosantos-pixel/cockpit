@@ -1,12 +1,13 @@
 /** Cada parte do cockpit tem uma área, e cada área tem uma cor (globals.css). */
 export type Area =
-  | "hoje" | "funil" | "entregas" | "social" | "email" | "grana" | "clientes"
+  | "hoje" | "funil" | "entregas" | "biblioteca" | "social" | "email" | "grana" | "clientes"
   | "tarefas" | "calendario" | "livro" | "integracoes" | "cadastros";
 
 export const AREA_NAMES: Record<Area, string> = {
   hoje: "Hoje",
   funil: "Funil",
   entregas: "Entregas",
+  biblioteca: "Biblioteca",
   social: "Social",
   email: "E-mail",
   grana: "Financeiro",
@@ -23,6 +24,7 @@ const PREFIXES: [string, Area][] = [
   ["/leads", "funil"],
   ["/entregas", "entregas"],
   ["/empresas", "entregas"],
+  ["/biblioteca", "biblioteca"],
   ["/social", "social"],
   ["/email", "email"],
   ["/erp", "grana"],

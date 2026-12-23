@@ -794,6 +794,8 @@ export const paClients = pgTable("pa_clients", {
   notices: boolean("notices").notNull().default(true),
   /** kit da marca (ver marcaSchema em lib/artes/regras) */
   brand: jsonb("brand").notNull().default({}),
+  /** linhas editoriais, na ordem em que aparecem na Biblioteca */
+  lines: jsonb("lines").$type<string[]>().notNull().default([]),
   createdAt: quandoTz("created_at").defaultNow().notNull(),
   updatedAt: quandoTz("updated_at").defaultNow().notNull(),
 });
@@ -916,3 +918,36 @@ export type PaPerson = typeof paPeople.$inferSelect;
 export type PaPiece = typeof paPieces.$inferSelect;
 export type PaVersion = typeof paVersions.$inferSelect;
 export type PaFile = typeof paFiles.$inferSelect;
+
+// ─── Biblioteca: artes guardadas e histórico do que saiu. Só a equipe ─────
+export const paLibrary = pgTable("pa_library", {
+  id: serial("id").primaryKey(),
+  clientId: text("client_id").notNull().references(() => paClients.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  line: text("line").notNull().default(""),
+  network: text("network").notNull().default("Instagram + LinkedIn"),
+  format: text("format").notNull().default("Post (imagem)"),
+  caption: text("caption").notNull().default(""),
+  cta: text("cta").notNull().default(""),
+  /** lembrete da equipe (o que falta conferir antes de usar) */
+  note: text("note").notNull().default(""),
+  media: jsonb("media").notNull().default([]),
+  createdBy: text("created_by"),
+  createdAt: quandoTz("created_at").defaultNow().notNull(),
+});
+
+/** Uma linha por conteúdo, com o link de cada rede. */
+export const paPublished = pgTable("pa_published", {
+  id: serial("id").primaryKey(),
+  clientId: text("client_id").notNull().references(() => paClients.id, { onDelete: "cascade" }),
+  date: date("date").notNull(),
+  title: text("title").notNull(),
+  line: text("line").notNull().default(""),
+  format: text("format").notNull().default(""),
+  urlInstagram: text("url_instagram"),
+  urlLinkedin: text("url_linkedin"),
+  likes: integer("likes"),
+  comments: integer("comments"),
+  createdBy: text("created_by"),
+  createdAt: quandoTz("created_at").defaultNow().notNull(),
+});
