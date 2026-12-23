@@ -260,7 +260,8 @@ export async function trazerDoCockpit(brandId: number): Promise<Result> {
       db.select().from(leads).orderBy(leads.id),
     ]);
     const junta = (ls: (LinhaContato | null)[]) => [...new Map(ls.filter((l): l is LinhaContato => l !== null).map((l) => [l.email, l])).values()];
-    const compradores = junta(vendas.map((v) => arrumaLinha({ email: v.email ?? "", name: v.buyerName, phone: v.phone ?? "", city: v.cityUf ?? "" })));
+    // quantidade zero é venda reembolsada
+    const compradores = junta(vendas.filter((v) => v.qty > 0).map((v) => arrumaLinha({ email: v.email ?? "", name: v.buyerName, phone: v.phone ?? "", city: v.cityUf ?? "" })));
     const interessados = junta(
       funil
         .filter((l) => !/teste automatizado/i.test(l.name))

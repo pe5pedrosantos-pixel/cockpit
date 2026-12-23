@@ -124,7 +124,8 @@ const daLista = (lista: readonly { key: string; nome: string }[], s: string | un
   return lista.find((x) => chave(x.key) === k || chave(x.nome) === k)?.key;
 };
 
-export const EMAIL_OK = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[a-z]{2,}$/i;
+/** Também recusa finais digitados errado, como ".con": voltariam e pesam na reputação do domínio. */
+export const EMAIL_OK = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.(?!(?:con|cmo|vom|comm|coom)$)[a-z]{2,}$/i;
 
 export function arrumaLinha(b: Partial<Record<Coluna, string>>): LinhaContato | null {
   const email = (b.email?.match(/<([^>]+)>/)?.[1] ?? b.email ?? "").trim().toLowerCase();
